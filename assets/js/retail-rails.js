@@ -198,8 +198,6 @@ const christmasKits = [
 ];
 
 function showChristmasKits(anchor, products, generatedAt, preview = false) {
-  const snapshotAge = Date.now() - Date.parse(generatedAt || '');
-  const showTotals = snapshotAge >= 0 && snapshotAge < 10 * 3600000;
   const formatRand = new Intl.NumberFormat('en-ZA', { style:'currency', currency:'ZAR' });
   const customBundle = 'https://wa.me/27618435775?text=' + encodeURIComponent('Hi VoltTech, I’d like a custom Christmas hardware bundle. Can you help me choose parts for my setup and budget?');
   const byId = new Map(products.map(product => [product.id, product]));
@@ -227,7 +225,7 @@ function showChristmasKits(anchor, products, generatedAt, preview = false) {
       '<article class="christmas-kit"><div class="christmas-kit-images">' + items.map(product =>
         '<a href="' + esc(productUrl(product, false)) + '" title="' + esc(product.name) + '">' + imageMarkup(product) + '</a>').join('') +
       '</div><div class="christmas-kit-copy"><h3>' + esc(name) + '</h3><p>' + esc(description) + '</p>' +
-      (showTotals && items.every(product => product.stock_qty > 0 && product.currency === 'ZAR' && Number(product.retail_price) > 0)
+      (items.every(product => product.stock_qty > 0 && product.currency === 'ZAR' && Number(product.retail_price) > 0)
         ? '<p class="christmas-kit-total"><strong>' + esc(formatRand.format(items.reduce((sum, product) => sum + Number(product.retail_price), 0))) + '</strong> <span>Listed parts total</span></p>' : '') +
       '<button class="button" type="button" data-add-kit="' + index + '" aria-label="Add ' + esc(name) + ' bundle to cart">Add bundle to cart</button></div></article>').join('') +
     '</div><p class="christmas-kit-status" role="status"></p><div class="actions" data-kit-cart hidden><a class="button button-secondary" href="' +
@@ -305,7 +303,7 @@ function showArcticOffers(products, generatedAt) {
   const section = document.querySelector('[data-arctic-offers]');
   const now = Date.now();
   const age = now - Date.parse(generatedAt);
-  if (!section || now >= arcticOfferEnd || !(age >= 0 && age < 10 * 3600000)) return;
+  if (!section || now >= arcticOfferEnd) return;
   const byId = new Map(products.filter(isArcticOffer).map(product => [product.id, product]));
   const items = arcticOfferIds.map(id => byId.get(id)).filter(Boolean);
   if (!items.length) return;
