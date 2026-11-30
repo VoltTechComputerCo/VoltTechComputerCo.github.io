@@ -1,6 +1,7 @@
 import { publicProductSlug } from './product-permalinks.js?v=20261103-slugs1';
 // Independent, read-only fallback. No Supabase SDK or customer account is required.
-// Show reference prices from the fresh public snapshot. Stock is confirmed separately.
+// Published retail prices remain visible when a scheduled snapshot is delayed.
+// Cart and checkout confirm current prices and stock separately.
 import { readPublicCatalogue } from './public-catalogue.js?v=20261112-arctic-cdn';
 import { readLaunchSettings } from './home-integrations.js?v=20261102-failover1';
 import { publicCatalogueOnly } from './site-config.js?v=20261107-static1';
@@ -32,11 +33,10 @@ function snapshotGate(available, title, description) {
 async function snapshotProducts(){
  const snapshot=await readPublicCatalogue(fetch,true);
  if(!snapshot||snapshot.settings?.catalogue_enabled===false)return [];
- const freshSnapshot=await readPublicCatalogue();
  return snapshot.products.filter(publicProduct).map(product=>{
   const expiredArcticOffer = Date.now() >= arcticOfferEnd && isArcticOffer(product);
   const price = Number(expiredArcticOffer ? product.compare_at_price : product.retail_price);
-  const listed=freshSnapshot && product.stock_qty>0 && !outOfStock(product) && product.currency==='ZAR' && Number.isFinite(price) && price>0;
+  const listed= product.stock_qty>0 && !outOfStock(product) && product.currency==='ZAR' && Number.isFinite(price) && price>0;
   return {...product,retail_price:listed?price:null};
  });
 }
@@ -68,18 +68,15 @@ function monitorRecovery(){
 }
 
 const outOfStock=product=>String(product.stock_status || '').replaceAll('_','-').toLowerCase()==='out-of-stock' || product.stock_qty===0;
-function stockAgeIsFresh(product){
- const age=Date.now()-Date.parse(product.supplier_stock_checked_at || product.price_checked_at || '');
- return age>=0 && age<10*3600000;
-}
+
 const zar=new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'});
 const listedPrice=product=>product.retail_price===null?'':`<p class="catalogue-price"><strong>${esc(zar.format(product.retail_price))}</strong> <span class="listed-price-label">Listed price</span></p>`;
 function availabilityCopy(product){
- if(stockAgeIsFresh(product) && outOfStock(product))
+ if(outOfStock(product))
   return 'Out of stock. Contact us for restock information.';
- if(stockAgeIsFresh(product) && product.stock_qty>0 && !outOfStock(product))
-  return 'Supplier stock available. Confirm availability when ordering.';
- return 'Contact us for current pricing and availability.';
+ if(product.stock_qty>0 && !outOfStock(product))
+  return 'Available from supplier. Stock confirmed at checkout.';
+ return 'Contact us for availability.';
 }
 
 function canAddSnapshot(product) {

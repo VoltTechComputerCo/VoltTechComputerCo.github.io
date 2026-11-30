@@ -25,6 +25,10 @@ try{
    ? r.fulfill({contentType:'image/webp',body:readFileSync('assets/categories/store-gpu.webp')}) : r.abort());
   await page.route('https://volttechcomputerco.co.za/**',async route=>{
    const u=new URL(route.request().url());
+   // A delayed publisher must not hide existing retail prices.
+   if (width === 1440 && u.pathname === '/assets/data/catalogue.json.gz') {
+    return route.fulfill({contentType:'application/json',json:{...snapshot,generatedAt:new Date(Date.now()-36*3600000).toISOString()}});
+   }
    const response=await route.fetch({url:'http://127.0.0.1:4173'+u.pathname+u.search});
    return route.fulfill({response});
   });
@@ -40,8 +44,12 @@ try{
   assert.equal(await page.locator('#store-gate').isVisible(),false);
   const count=await page.locator('#product-grid .catalogue-card').count();
   assert.ok(count>0,'actual product cards must be visible');
-  const availability = /Out of stock\. Contact us for restock information\.|Supplier stock available\. Confirm availability when ordering\.|Contact us for current pricing and availability\./;
+  const availability = /Out of stock\. Contact us for restock information\.|Available from supplier\. Stock confirmed at checkout\.|Contact us for availability\./;
   assert.match(await page.locator('#product-grid .catalogue-card .micro').first().innerText(),availability);
+  const sellable = page.locator('#product-grid .catalogue-card').filter({has:page.locator('[data-add-snapshot]')});
+  const sellableCount = await sellable.count();
+  assert.ok(sellableCount > 0);
+  assert.equal(await sellable.locator('.catalogue-price').count(),sellableCount,'every available card displays its price even with a 36-hour-old snapshot');
   const add = page.locator('#product-grid button[data-add-snapshot]').first();
   assert.equal(await add.isVisible(),true,'in-stock products can be added to the cart');
   assert.equal(await page.locator('#product-grid a[href*="wa.me"]').count(),0);
@@ -61,6 +69,7 @@ try{
   });
   if (photo) assert.deepEqual(photo,{fit:'contain',contained:true},'the product photo stays within its frame');
   assert.equal(await page.locator('#product-detail').isVisible(),true);
+  assert.match(await page.locator('#product-detail .catalogue-price').innerText(),/R/,'product details retain prices during a delayed refresh');
   assert.match(await page.locator('#product-detail').innerText(),availability);
   assert.equal(await page.locator('#product-detail button[data-add-snapshot]').isVisible(),true);
   assert.equal(await page.locator('#product-detail a[href*="wa.me"]').count(),0);
