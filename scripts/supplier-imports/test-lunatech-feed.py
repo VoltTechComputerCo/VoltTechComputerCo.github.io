@@ -1,4 +1,4 @@
-"""Regression checks for LunaTech's contracted feed and unavailable SKUs."""
+"""Regression checks for LunaTech's current feed and unavailable SKUs."""
 import importlib.util
 import unittest
 from pathlib import Path
@@ -7,7 +7,7 @@ spec = importlib.util.spec_from_file_location('luna', Path(__file__).with_name('
 luna = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(luna)
 
-def feed(count=150):
+def feed(count=238):
     return ('<products>' + ''.join(
         f'<product><Model>SKU-{i}</Model><Qty>{i-1}</Qty><image_link>https://lunatechit.co.za/item.jpg</image_link></product>'
         for i in range(count)) + '</products>').encode()
@@ -15,12 +15,12 @@ def feed(count=150):
 class FeedChecks(unittest.TestCase):
     def test_current_range(self):
         rows = luna.parse_feed(feed())
-        self.assertEqual(len(rows), 150)
+        self.assertEqual(len(rows), 238)
         self.assertEqual(rows['sku-0'][0], 0)
         self.assertEqual(rows['sku-2'][0], 1)
 
     def test_incomplete_and_duplicate_feeds(self):
-        for data in [feed(20), feed().replace(b'SKU-149', b'SKU-1'),
+        for data in [feed(20), feed(150), feed().replace(b'SKU-149', b'SKU-1'),
                      feed().replace(b'<Qty>1</Qty>', b'<Qty>invalid</Qty>')]:
             with self.assertRaises(ValueError):
                 luna.parse_feed(data)
