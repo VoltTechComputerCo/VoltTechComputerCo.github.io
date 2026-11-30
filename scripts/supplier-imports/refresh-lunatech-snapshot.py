@@ -9,6 +9,8 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 MAX_BYTES = 4 * 1024 * 1024
+# Supplier range contracts over time; the verified November feed has 150 SKUs.
+MIN_PRODUCTS = 100
 
 
 def supplier_url(value):
@@ -37,7 +39,7 @@ def fetch_feed(url):
 def parse_feed(content):
     root = ET.fromstring(content)
     items = root.findall('product')
-    if root.tag != 'products' or len(items) < 200 or len(items) != len(root):
+    if root.tag != 'products' or len(items) < MIN_PRODUCTS or len(items) != len(root):
         raise ValueError('Unexpected or incomplete XML feed')
     rows = {}
     for item in items:

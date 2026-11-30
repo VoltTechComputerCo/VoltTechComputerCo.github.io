@@ -1,0 +1,13 @@
+name: LunaTech feed QA
+on:
+  pull_request:
+    paths: ['scripts/supplier-imports/*lunatech*', '.github/workflows/lunatech-feed-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/supplier-imports/test-lunatech-feed.py
