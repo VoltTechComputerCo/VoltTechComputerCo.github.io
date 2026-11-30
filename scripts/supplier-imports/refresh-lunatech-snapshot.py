@@ -9,8 +9,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 MAX_BYTES = 4 * 1024 * 1024
-# Supplier range contracts over time; the verified November feed has 150 SKUs.
-MIN_PRODUCTS = 100
+MIN_PRODUCTS = 200
 
 
 def supplier_url(value):
