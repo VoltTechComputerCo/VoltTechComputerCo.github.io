@@ -3,3 +3,6 @@
 .ops-step{overflow-wrap:normal;white-space:nowrap}.ops-line .ops-grid{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:560px){.ops-line .ops-grid{grid-template-columns:1fr}}
 
 .ops-exit-nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.ops-exit-nav a{display:inline-flex;padding:10px 14px;border:1px solid currentColor;border-radius:12px;color:inherit;text-decoration:none;font-weight:700}.top{flex-wrap:wrap}.ops-exit-nav a:focus-visible{outline:3px solid #078a80;outline-offset:3px}
+
+/* Keep infrequent tools within reach without crowding the daily workflow. */
+.ops-more{position:relative}.ops-more summary{cursor:pointer;list-style:none;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:#162b25;color:var(--ink)}.ops-more summary::-webkit-details-marker{display:none}.ops-more-menu{position:absolute;z-index:20;top:calc(100% + 6px);right:0;min-width:210px;padding:8px;background:#10231b;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 28px #0007}.ops-more-menu button{display:block;width:100%;text-align:left;margin:3px 0}.ops-panel>summary{cursor:pointer;font-weight:700}.ops-actions a:focus-visible,.ops-more summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}

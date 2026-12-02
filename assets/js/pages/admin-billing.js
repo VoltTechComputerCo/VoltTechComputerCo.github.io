@@ -1,3 +1,4 @@
+import {copyDeliveryDetails} from '../services/admin-delivery.js?v=20261202';
 import {paymentSummary,paymentConfirmationHtml,paymentConfirmationText} from '../services/billing-payments.js?v=20261026-payment';
 import {hasDailyPricedItems} from '../services/daily-pricing.js?v=20261026';
 import {invoiceProfit} from '../services/billing-profit.js?v=20261026';
@@ -200,8 +201,8 @@ q('#billingSavePrivate').onclick=async()=>{if(!current)return;if(editingIssued){
 
 function paymentLabel(d){return paymentSummary(d,[{amount:d.paid_total||0}]).status;}
 function renderPayments(){
- const show=current?.kind==='invoice'&&current.status==='issued';q('#billingPayments').hidden=!show;if(!show)return;
- const s=paymentSummary(current,payments);q('#billingPaymentSummary').textContent=`${s.status} · Received ${money(s.paid)} · ${s.balance<0?'Credit':'Outstanding'} ${money(Math.abs(s.balance))}`;
+ const show=current?.kind==='invoice'&&current.status==='issued';q('#billingPayments').hidden=!show;q('#billingShipping').hidden=true;if(!show)return;
+ const s=paymentSummary(current,payments);q('#billingShipping').hidden=!(s.paid>0&&s.balance<=0);q('#billingPaymentSummary').textContent=`${s.status} · Received ${money(s.paid)} · ${s.balance<0?'Credit':'Outstanding'} ${money(Math.abs(s.balance))}`;
  q('#billingPaymentForm').hidden=s.balance<=0||editingIssued;
  q('#billingPaidAmount').value=Math.max(0,s.balance);q('#billingPaidAmount').max=Math.max(0,s.balance);q('#billingPaidOn').value=dateAfter(0);q('#billingPaidOn').max=dateAfter(0);
  q('#billingPaymentRows').innerHTML=payments.map(p=>`<p>${esc(p.paid_on)} · ${esc(money(p.amount))} · ${esc(p.method)} ${esc(p.reference)} ${p.voided_at?'<strong>Voided</strong> · '+esc(p.void_reason):`<button type="button" data-void-payment="${esc(p.id)}">Correct payment record</button>`}</p>`).join('');
@@ -212,6 +213,7 @@ async function paymentAction(action,message){
  if(busy||editingIssued)return;const documentId=current.id;busy=true;setEditorLocked(true);status('Saving payment record…');q('#billingRecordPayment').disabled=true;q('#newDocument').disabled=true;
  try{const r=await action();if(r.error)throw r.error;await loadDocument(documentId);await refreshHistory();status(message);}catch(e){status(e.message);}finally{busy=false;q('#billingRecordPayment').disabled=false;q('#newDocument').disabled=false;setEditorLocked(lockedIssued());renderPayments();}
 }
+q('#billingCopyDelivery').onclick=async()=>{try{const details=current?.customer_details||customer||{};await copyDeliveryDetails({reference:current?.document_number||'',name:details.full_name||'',email:details.billing_email||'',phone:details.phone||'',address:details.address||null,items:lines});q('#billingShippingStatus').textContent='Copied. Check that the customer address is the delivery address before booking.';}catch(e){q('#billingShippingStatus').textContent=e.message;}};
 q('#billingPaymentForm').onsubmit=e=>{e.preventDefault();paymentAction(()=>client.rpc('admin_record_billing_payment',{p_id:current.id,p_data:{request_key:paymentKey,expected_updated_at:current.updated_at,amount:Number(q('#billingPaidAmount').value),paid_on:q('#billingPaidOn').value,method:q('#billingPaidMethod').value,reference:q('#billingPaidReference').value}}),'Payment recorded. You can now print or email a confirmation.');};
 q('#billingReceiptCopy').onclick=async()=>{try{await navigator.clipboard.writeText(paymentConfirmationText(current,payments));status('Payment confirmation copied. Paste it into your customer message.');}catch{status('Clipboard unavailable. Use Email confirmation or Print / Save payment receipt.');}};
 q('#billingReceiptEmail').onclick=()=>{const email=current?.customer_details?.billing_email;if(!email){status('This customer has no email address. Use Copy confirmation to send it through your preferred channel.');return;}location.href='mailto:'+encodeURIComponent(email)+'?subject='+encodeURIComponent('Payment confirmation — '+current.document_number)+'&body='+encodeURIComponent(paymentConfirmationText(current,payments));status('Confirmation opened in your email app. Review and send it there.');};
