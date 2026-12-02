@@ -2,7 +2,7 @@ import {dailyPriceNotice,hasDailyPricedItems} from '../services/daily-pricing.js
 import { groupedSpecifications, productKeyFacts, briefDescription, plainDescription } from '../components/product-summary.js?v=20261021.3';
 import { productGallery, bindProductGallery } from '../components/product-gallery.js?v=20261021.3';
 import { openCatalogue, showGate, publicProducts, withTimeout, addItem } from '../services/catalogue.js?v=20261107-static1';
-import { esc, safeLink, imageMarkup, bindImages, commerceState, priceMarkup, dataRows, productUrl } from '../components/catalogue-view.js?v=20261103-slugs1';
+import { esc, safeLink, imageMarkup, bindImages, commerceState, priceMarkup, dataRows, productUrl } from '../components/catalogue-view.js?v=20261202-branches';
 import { connectCatalogueCart } from '../services/catalogue-cart.js?v=20261102-gpu3';
 import { showEmergencyProduct, monitorStoreConnection } from '../services/emergency-store.js?v=20261130-prices';
 import { normalizeProductAddress } from '../services/product-permalinks.js?v=20261103-slugs1';
@@ -14,6 +14,11 @@ async function init() {
     if (!slug) { title.textContent = 'Find your next component.'; document.querySelector('[data-gate-title]').textContent = 'Choose a component from the Store.'; document.querySelector('[data-gate-copy]').textContent = 'Open a product to see its specifications, compatibility and availability.'; document.getElementById('store-gate').hidden = false; return; }
     const p = await withTimeout(VT.getProductBySlug(slug));
     if (!publicProducts(p ? [p] : [],preview).length) { title.textContent='Component unavailable.'; document.querySelector('[data-gate-title]').textContent='This component is not currently listed.'; document.querySelector('[data-gate-copy]').textContent='Browse the Store or tell VoltTech what you are looking for.'; document.getElementById('store-gate').hidden = false; return; }
+    try {
+      const cfg=window.VOLTTECH_SUPABASE;
+      const response=await fetch(cfg.url+'/rest/v1/rpc/public_syntech_branch_stock',{method:'POST',headers:{apikey:cfg.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({p_product_id:p.id}),signal:AbortSignal.timeout(3500)});
+      if(response.ok){const data=await response.json();if(Array.isArray(data)&&data[0])p.supplier_branches=data[0];}
+    } catch { /* Leave stock confirmation in place if the feed is unavailable. */ }
     const extrasReady=withTimeout(VT.getProductExtras(p.id)).catch(()=>({documents:[],relations:[],failed:true}));
     const state=commerceState(VT,p,preview),identity=VT.productIdentity(p),official=safeLink(p.media?.officialUrl);
     document.getElementById('store-gate').hidden = true;
