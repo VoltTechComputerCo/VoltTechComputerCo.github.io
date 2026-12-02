@@ -1,5 +1,5 @@
 import {dailyPriceNotice} from '../services/daily-pricing.js?v=20261026';
-import { CARD_PAYMENTS_AVAILABLE, mountPaymentChoices } from '../components/eft-payment.js?v=20261024-payment-choice';
+import { CARD_PAYMENTS_AVAILABLE, mountPaymentChoices } from '../components/eft-payment.js?v=20261202-no-eft-discount';
 import { paymentDestination, readLaunchSettings } from '../services/transactions.js?v=20261021.3';
 import { isAccountInspection } from '../services/account-session.js?v=20261021.3';
 import { requireDocumentCustomer,loadDocument,customerQuoteAction,money,money0,date,cap,safeFile,buildRef,orderRef,proformaRef,serviceRef,quoteExpired } from '../services/customer-documents.js?v=20261021.3';
