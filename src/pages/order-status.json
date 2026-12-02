@@ -11,6 +11,6 @@
     "supabase-config.js"
   ],
   "scripts": [
-    "assets/js/pages/order-status.js?v=20261024-payment-choice"
+    "assets/js/pages/order-status.js?v=20261202-no-eft-discount"
   ]
 }

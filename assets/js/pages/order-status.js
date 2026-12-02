@@ -1,4 +1,4 @@
-import { CARD_PAYMENTS_AVAILABLE, eftEligible, mountPaymentChoices } from '../components/eft-payment.js?v=20261024-payment-choice';
+import { CARD_PAYMENTS_AVAILABLE, eftEligible, mountPaymentChoices } from '../components/eft-payment.js?v=20261202-no-eft-discount';
 import { getCommerceCore, withTimeout, validOrderAccess, readLaunchSettings, canPay, paymentDestination, canTransactHere } from '../services/transactions.js?v=20261021.3';
 import { getAccountClient } from '../services/account-session.js?v=20261021.3';
 import { connectCart } from '../services/home-integrations.js?v=20261021.3';
@@ -37,7 +37,7 @@ async function load(){
 function render(){
   const stage=stageInfo(order);
   let next=document.getElementById('customer-next-action');if(!next){next=document.createElement('section');next.id='customer-next-action';next.className='transaction-panel';detail.prepend(next);}
-  const action=canPay(order,settings)?'Choose card payment or save 2% with immediate EFT.':order.checkout_stage==='awaiting_approval'&&order.workflow?.approval==='pending'?'⚡ Review your quotation and accept or decline below.':order.workflow?.delivered_at?'✅ Your order is complete. Your invoice and history are below.':order.workflow?.waybill_approved_at?'⏳ Follow your courier tracking below.':'⏳ '+stage.copy;
+  const action=canPay(order,settings)?'Choose card payment or immediate EFT.':order.checkout_stage==='awaiting_approval'&&order.workflow?.approval==='pending'?'⚡ Review your quotation and accept or decline below.':order.workflow?.delivered_at?'✅ Your order is complete. Your invoice and history are below.':order.workflow?.waybill_approved_at?'⏳ Follow your courier tracking below.':'⏳ '+stage.copy;
   next.innerHTML='<p class="eyebrow">NEXT ACTION</p><h2>'+esc(action)+'</h2><a class="text-link" href="account.html#orders">My orders &amp; quotes →</a>';
   let history=document.getElementById('customer-update-history');if(!history){history=document.createElement('section');history.id='customer-update-history';history.className='transaction-panel';detail.append(history);}history.innerHTML='<h2>Latest updates</h2>'+(order.updates||[]).map(u=>'<p>'+esc(u.message)+'<br><small>'+esc(new Date(u.created_at).toLocaleString('en-ZA'))+'</small></p>').join('');
   document.getElementById('order-stage-title').textContent=stage.title;
@@ -65,7 +65,7 @@ function render(){
   invoice.hidden=!order.workflow?.final_invoice;
   if(order.workflow?.final_invoice){const inv=order.workflow.final_invoice;invoice.replaceChildren();const title=document.createElement('h2');title.textContent='VoltTech final invoice '+inv.invoice_number;invoice.append(title);for(const line of inv.items||[]){const p=document.createElement('p');p.textContent=line.description+' · Qty '+line.quantity+' · '+money(line.line_total);invoice.append(p);}const total=document.createElement('p');total.textContent='Total '+money(inv.total)+' · Payment received ✅';invoice.append(total);const print=document.createElement('button');print.className='btn';print.textContent='Print / Save invoice PDF';print.onclick=()=>window.print();invoice.append(print);}
   const pay=document.getElementById('pay-order');pay.hidden=true;pay.disabled=false;pay.onclick=startPayment;
-  document.getElementById('payment-availability').textContent=order.payment_status==='paid'?'Payment is recorded as received.':canPay(order,settings)?'Choose your payment method below. Immediate EFT saves 2%.':'Payment is not available here at the moment. Contact VoltTech if you need help.';
+  document.getElementById('payment-availability').textContent=order.payment_status==='paid'?'Payment is recorded as received.':canPay(order,settings)?'Choose your payment method below.':'Payment is not available here at the moment. Contact VoltTech if you need help.';
   let eft=document.getElementById('eft-payment-container');if(!eft){eft=document.createElement('div');eft.id='eft-payment-container';document.getElementById('pay-order').after(eft);}eft.replaceChildren();if(eftEligible(order))mountPaymentChoices(eft,order.request_number,order.total,startPayment);
   const tracking=document.getElementById('order-tracking');tracking.hidden=!order.tracking_number&&!trackingLink(order.tracking_url);
   document.getElementById('tracking-courier').textContent=order.courier_name||'Delivery tracking';
