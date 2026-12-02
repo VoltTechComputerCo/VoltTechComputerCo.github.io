@@ -9,7 +9,7 @@ export function editDistance(a,b){
 const indexCache=new WeakMap();
 function index(products){
  if(indexCache.has(products))return indexCache.get(products);
- const rows=products.map(p=>({p,brand:compact(p.brand),name:normalizeSearch(p.name),model:compact(p.model||p.identifiers?.mpn||p.identifiers?.sku),text:normalizeSearch([p.name,p.brand,p.model,JSON.stringify(p.identifiers||{}),p.short_description,JSON.stringify(p.specs||{}),JSON.stringify(p.compatibility||{}),...(p.highlights||[])].join(' '))}));
+ const rows=products.map(p=>({p,brand:compact(p.brand),name:normalizeSearch(p.name),model:compact(p.model||p.identifiers?.mpn||p.identifiers?.sku),text:normalizeSearch([p.name,p.brand,p.model,JSON.stringify(p.identifiers||{})].join(' '))}));
  const result={rows,brands:[...new Set(rows.map(r=>r.brand).filter(Boolean))]};indexCache.set(products,result);return result;
 }
 export function localSearch(products,query){
@@ -19,14 +19,14 @@ export function localSearch(products,query){
   const typed=words.slice(0,n).join('');let score=0;
   if(brand===typed)score=2;
   else if(n===words.length&&typed.length>=2&&brand.startsWith(typed))score=1;
-  else if(typed.length>=4&&Math.abs(brand.length-typed.length)<=2){const distance=editDistance(brand,typed);if(distance<=2)score=.7-distance*.08;}
+  else if(words.length===1&&typed.length>=4&&Math.abs(brand.length-typed.length)<=2){const distance=editDistance(brand,typed);if(distance<=2)score=.7-distance*.08;}
   if(score)candidates.push({brand,n,score});
  }
  candidates.sort((a,b)=>b.score-a.score||b.n-a.n);chosen=candidates[0]||null;if(chosen&&candidates.some(c=>c.brand!==chosen.brand&&c.score>=chosen.score-.07))chosen=null;
  const terms=(chosen?words.slice(chosen.n):words).filter(Boolean),result=new Map();
  for(const row of rows){
   if(chosen&&row.brand!==chosen.brand)continue;
-  const match=terms.every(term=>row.text.includes(term)||row.name.split(' ').some(w=>term.length>=4&&Math.abs(w.length-term.length)<=1&&editDistance(w,term)<=1));
+  const match=terms.every(term=>row.text.includes(term)||words.length===1&&row.name.split(' ').some(w=>term.length>=4&&Math.abs(w.length-term.length)<=1&&editDistance(w,term)<=1));
   if(!match&&!compact(row.name).includes(terms.join('')))continue;
   const score=(chosen?10:0)+(row.model===compact(q)?20:0)+(row.name.includes(q)?5:0)+(row.p.stock_qty>0?1:0);
   result.set(row.p.id,score);
