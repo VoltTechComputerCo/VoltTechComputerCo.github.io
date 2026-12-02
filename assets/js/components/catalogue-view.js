@@ -31,10 +31,17 @@ export function bindImages(root) {
   }));
 }
 const outOfStock = p => String(p.stock_status || '').toLowerCase().replace(/-/g, '_') === 'out_of_stock' || (p.stock_qty != null && Number(p.stock_qty) === 0);
+
+function branchStockLabel(p){
+ const b=p.supplier_branches, time=Date.parse(b?.checked_at||'');
+ if(!b||!Number.isFinite(time)||Date.now()-time>48*60*60*1000||time>Date.now()+5*60*1000)return '';
+ const parts=[['JHB',b.jhb],['CPT',b.cpt]].filter(([,n])=>Number.isInteger(n)&&n>0).map(([name,n])=>n<5?name+' (Only '+n+' left)':name);
+ return parts.length?'Available from supplier: '+parts.join(' · ')+'. Stock confirmed at checkout.':'';
+}
 export function commerceState(VT, p, preview = false) {
   const demo = p.is_demo !== false;
   const priced = !demo && !outOfStock(p) && ['ZAR','USD','EUR','GBP'].includes(p.currency || 'ZAR') && p.retail_price !== null && p.retail_price !== '' && Number.isFinite(Number(p.retail_price)) && Number(p.retail_price) >= 0;
-  return { canAdd: !preview && !demo && VT.canAdd(p), price: demo ? 'Not for sale' : priced ? new Intl.NumberFormat('en-ZA', { style:'currency', currency:p.currency || 'ZAR', minimumFractionDigits:2 }).format(Number(p.retail_price)) : 'Request pricing', stock: demo ? 'Demo fixture · no supplier stock' : (p.stock_qty == null && !['out_of_stock','in_stock','supplier_stock','backorder'].includes(p.stock_status) ? 'Availability to be confirmed' : VT.stockLabel(p)), label: preview ? 'Preview only' : demo ? 'Demo only' : 'Add to cart' };
+  return { canAdd: !preview && !demo && VT.canAdd(p), price: demo ? 'Not for sale' : priced ? new Intl.NumberFormat('en-ZA', { style:'currency', currency:p.currency || 'ZAR', minimumFractionDigits:2 }).format(Number(p.retail_price)) : 'Request pricing', stock: demo ? 'Demo fixture · no supplier stock' : (p.stock_qty == null && !['out_of_stock','in_stock','supplier_stock','backorder'].includes(p.stock_status) ? 'Availability to be confirmed' : (branchStockLabel(p)||VT.stockLabel(p))), label: preview ? 'Preview only' : demo ? 'Demo only' : 'Add to cart' };
 }
 export function productDeal(p){
  const old=Number(p.compare_at_price),price=Number(p.retail_price),verified=p.metadata?.compare_at_verified===true;
