@@ -2,7 +2,7 @@ import {paymentSummary,paymentConfirmationHtml,paymentConfirmationText} from '..
 import {hasDailyPricedItems} from '../services/daily-pricing.js?v=20261026';
 import {invoiceProfit} from '../services/billing-profit.js?v=20261026';
 import {deliveryGroups,deliveryTotal,lunatechDeliveryQuote} from '../services/billing-delivery.js?v=20261026-lunatech';
-import {localSearch,searchCatalogue,normalizeSearch} from '../services/product-search.js?v=20261026-search2';
+import {localSearch,searchCatalogue,normalizeSearch} from '../services/product-search.js?v=20261202-precise';
 import {billingDocumentHtml,totals,money,escapeHtml as esc} from '../services/billing-document.js?v=20261026-payment';
 const q=s=>document.querySelector(s),client=supabase.createClient(VOLTTECH_SUPABASE.url,VOLTTECH_SUPABASE.publishableKey);
 let contacts=[],accounts=[],products=[],documents=[],customer=null,lines=[],current=null,busy=false,requestKey=crypto.randomUUID(),searchVersion=0,searchTimer,productMatches=[],shown=12,activeOption=-1;
