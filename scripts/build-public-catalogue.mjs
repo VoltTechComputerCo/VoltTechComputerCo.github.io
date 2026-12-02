@@ -27,6 +27,10 @@ const rows=[...first.data];
 const pages=await Promise.all(Array.from({length:Math.max(0,Math.ceil(first.count/1000)-1)},(_,i)=>read('store_products',{...params,offset:(i+1)*1000})));
 for(const page of pages)rows.push(...page.data);
 if(rows.length!==first.count||new Set(rows.map(p=>p.id)).size!==rows.length)throw Error('Catalogue export count mismatch');
+// This endpoint returns only freshness-checked, capped public branch availability.
+const branchRows=await read('rpc/public_syntech_branch_stock',{});
+const branches=new Map(branchRows.data.map(row=>[row.product_id,row]));
+for(const row of rows){const branch=branches.get(row.id);if(branch)row.supplier_branches=branch;}
 const publicRows=rows.filter(p=>p.status==='active'&&p.visibility==='public'&&p.is_demo===false&&p.sale_mode!=='hidden');
 if(publicRows.length!==rows.length)throw Error('Export includes a non-public product');
 const payload={schemaVersion:1,generatedAt:new Date().toISOString(),settings:settings.data[0],categories:categories.data,products:settings.data[0].catalogue_enabled?publicRows:[]};
