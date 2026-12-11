@@ -4,6 +4,12 @@ import { systemKind } from './system-classification.js';
 export function classifyProduct(name, category = '') {
  const n=String(name||'').toLowerCase().replace(/[®™]/g,''),c=String(category||'').toLowerCase().replace(/&amp;/g,'&');
  const h=n.split(/\b(?:features:|specifications:|warranty:|provides full protection|durable backpack|dome protection)\b/)[0].slice(0,105),r=(type,category=type)=>({type,category});
+ const furnitureName = String(name || '').toLowerCase().split(/\b(?:features|specifications):/)[0].slice(0, 110);
+ if (!/\b(?:replacement|cover|mat|mount|caster|castor|armrest|adapter|bracket)\b/.test(furnitureName)) {
+  if (/\bgaming (?:chair|recliner|sofa)\b/.test(furnitureName)) return r('peripheral', 'gaming-chairs');
+  if (/\b(?:office|executive|task|ergonomic) chair\b/.test(furnitureName)) return r('peripheral', 'office-chairs');
+  if (/\b(?:standing|gaming|electric|sit.stand) desk\b/.test(furnitureName)) return r('accessory', 'desks');
+ }
  if(/^winx connect ultra 14.in.1/.test(h))return r('accessory','adapters');
  if(/^gizzu.*\bups\b/.test(h))return r('accessory','power-protection');
  if(/^logitech.*(?:full hd 1080p video|c270 hd)/.test(h))return r('peripheral','webcams');

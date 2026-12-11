@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['scripts/build-public-catalogue.mjs', 'scripts/build-product-seo.mjs', 'scripts/test-product-seo.mjs', 'functions/product.js', 'assets/js/services/product-permalinks.js', 'scripts/supplier-imports/refresh-lunatech-snapshot.py', 'commerce/js/store-core.js', '.github/workflows/public-catalogue.yml']
+    paths: ['Supabase/functions/sync-supplier-catalogue/catalogue-classification.js', 'scripts/build-public-catalogue.mjs', 'scripts/build-product-seo.mjs', 'scripts/test-product-seo.mjs', 'functions/product.js', 'assets/js/services/product-permalinks.js', 'scripts/supplier-imports/refresh-lunatech-snapshot.py', 'commerce/js/store-core.js', '.github/workflows/public-catalogue.yml']
 permissions:
   contents: write
 concurrency:
