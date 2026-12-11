@@ -1,10 +1,11 @@
+import { loadSupplierSpecifications } from '../services/supplier-specifications.js';
 import {dailyPriceNotice,hasDailyPricedItems} from '../services/daily-pricing.js?v=20261026';
 import { groupedSpecifications, productKeyFacts, briefDescription, plainDescription } from '../components/product-summary.js?v=20261021.3';
 import { productGallery, bindProductGallery } from '../components/product-gallery.js?v=20261021.3';
 import { openCatalogue, showGate, publicProducts, withTimeout, addItem } from '../services/catalogue.js?v=20261107-static1';
 import { esc, safeLink, imageMarkup, bindImages, commerceState, priceMarkup, dataRows, productUrl } from '../components/catalogue-view.js?v=20261211-furniture-split';
 import { connectCatalogueCart } from '../services/catalogue-cart.js?v=20261102-gpu3';
-import { showEmergencyProduct, monitorStoreConnection } from '../services/emergency-store.js?v=20261211-furniture-split';
+import { showEmergencyProduct, monitorStoreConnection } from '../services/emergency-store.js?v=20261211-specifications';
 import { normalizeProductAddress } from '../services/product-permalinks.js?v=20261103-slugs1';
 const host = document.getElementById('product-detail'), title = document.getElementById('component-title');
 async function init() {
@@ -32,6 +33,7 @@ async function init() {
     host.hidden = false;
 
     const warranty=p.warranty_months!=null?p.warranty_months+' months':p.specs?.warranty;
+    p.specs = {...p.specs, ...await loadSupplierSpecifications(p)};
     const groups=groupedSpecifications(p),facts=productKeyFacts(p),brief=briefDescription(p);
     const section=(id,label,body)=>body?`<details id="${id}"><summary>${label}</summary><div class="product-section-content">${body}</div></details>`:'';
     const rowsSection=(heading,rows)=>rows.length?`<section><h3>${esc(heading)}</h3>${dataRows(VT,rows)}</section>`:'';

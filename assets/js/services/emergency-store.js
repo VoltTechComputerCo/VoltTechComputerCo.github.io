@@ -1,3 +1,4 @@
+import { loadSupplierSpecifications } from '../services/supplier-specifications.js';
 import { publicProductSlug } from './product-permalinks.js?v=20261103-slugs1';
 // Independent, read-only fallback. No Supabase SDK or customer account is required.
 // Published retail prices remain visible when a scheduled snapshot is delayed.
@@ -220,15 +221,16 @@ export async function showEmergencyProduct(slug){
  if(!product){monitorRecovery();return;}
  if(host){
   host.hidden=false;host.dataset.mode='snapshot';
-  const specs = Object.entries(product.specs || {}).filter(([,value]) =>
-    (typeof value === 'string' || typeof value === 'number') && String(value).length < 160).slice(0,8);
+  const supplierSpecs = await loadSupplierSpecifications(product);
+  const specs = Object.entries({...product.specs, ...supplierSpecs}).filter(([,value]) =>
+    (typeof value === 'string' || typeof value === 'number'));
   host.innerHTML = `<div class="component-overview">
     <div class="component-showcase">${imageMarkup(product,true)}</div>
     <header class="snapshot-product-heading"><p class="eyebrow">${esc(product.brand || 'VoltTech')}</p><div class="product-title-slot"></div></header>
     <div class="component-summary snapshot-product-buy">${listedPrice(product)}<p>${esc(availabilityCopy(product))}</p>
       <div class="actions">${addButton(product)}<a class="button button-secondary" href="store.html?cart=1">View cart →</a></div>
     </div>
-    ${specs.length ? `<details class="snapshot-product-specs"><summary>Specifications</summary>
+    ${specs.length ? `<details class="snapshot-product-specs" open><summary>Specifications</summary>
       <dl class="component-specs">${specs.map(([key,value]) => `<div><dt>${esc(key.replace(/_/g,' '))}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></details>` : ''}
   </div>`;
   const heading = document.querySelector('.component-heading');
