@@ -203,7 +203,9 @@ export function facetDefinitions(category){
 }
 
 export function categoryMatch(product,category){
-  return category==='all' || (product?.category_slug || product?.type)===category;
+  const slug = product?.category_slug || product?.type;
+  if (category === 'desks-chairs') return ['desks', 'gaming-chairs', 'office-chairs'].includes(slug);
+  return category==='all' || slug===category;
 }
 
 export function facetOptions(products,category,key,filters={}){

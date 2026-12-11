@@ -15,7 +15,7 @@ export function updateDepartmentImages(products){
  const picks=departmentPicks(products);
  document.querySelectorAll('[data-department-image]').forEach(img=>{
   const pick=picks.get(img.dataset.departmentImage);
-  if(!pick||img.alt===pick.product.name||/assets\/categories\/store-.*\.webp/.test(img.getAttribute('src')||''))return;
+  if(!pick||img.alt===pick.product.name||/assets\/categories\/store-.*\.(?:webp|jpg)/.test(img.getAttribute('src')||''))return;
   const fallback=img.getAttribute('src');img.onerror=()=>{img.onerror=null;img.src=fallback;};img.src=productImageUrl(pick.image,480);img.alt=pick.product.name;
  });
 }
