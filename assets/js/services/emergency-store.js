@@ -36,7 +36,8 @@ async function snapshotProducts(){
  return snapshot.products.filter(publicProduct).map(product=>{
   const expiredArcticOffer = Date.now() >= arcticOfferEnd && isArcticOffer(product);
   const price = Number(expiredArcticOffer ? product.compare_at_price : product.retail_price);
-  const listed= product.stock_qty>0 && !outOfStock(product) && product.currency==='ZAR' && Number.isFinite(price) && price>0;
+  const availableToOrder = product.stock_qty == null && product.stock_status === 'available-to-order';
+  const listed= (product.stock_qty>0 || availableToOrder) && !outOfStock(product) && product.currency==='ZAR' && Number.isFinite(price) && price>0;
   return {...product,retail_price:listed?price:null};
  });
 }
