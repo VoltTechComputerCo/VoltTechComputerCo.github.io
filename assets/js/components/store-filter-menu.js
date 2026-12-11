@@ -204,7 +204,12 @@ export function facetDefinitions(category){
 
 export function categoryMatch(product,category){
   const slug = product?.category_slug || product?.type;
-  if (category === 'desks-chairs') return ['desks', 'gaming-chairs', 'office-chairs'].includes(slug);
+  if (['desks-chairs', 'gaming-furniture', 'office-furniture'].includes(category)) {
+    if (!['desks', 'gaming-chairs', 'office-chairs'].includes(slug)) return false;
+    if (category === 'desks-chairs') return true;
+    const gaming = slug === 'gaming-chairs' || /\b(gaming|cougar|endorfy)\b/i.test([product.brand, product.name].join(' '));
+    return category === 'gaming-furniture' ? gaming : !gaming;
+  }
   return category==='all' || slug===category;
 }
 

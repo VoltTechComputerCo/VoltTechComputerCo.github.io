@@ -1,11 +1,11 @@
 import { searchCatalogue } from '../services/product-search.js?v=20261103-slugs1';
 import { updateDepartmentImages } from '../services/store-departments.js?v=20261021.3';
 import { openCatalogue, showGate, publicProducts, withTimeout, addItem, notify } from '../services/catalogue.js?v=20261107-static1';
-import { productCard, filterProducts, bindImages, jumpToCatalogueResults } from '../components/catalogue-view.js?v=20261202-branches';
+import { productCard, filterProducts, bindImages, jumpToCatalogueResults } from '../components/catalogue-view.js?v=20261211-furniture-split';
 import { pageWindow, pageSize } from '../services/catalogue-pagination.js?v=20261021.3';
 import { connectCatalogueCart } from '../services/catalogue-cart.js?v=20261102-gpu3';
-import { FILTER_KEYS, accentFor, facetDefinitions, facetOptions, formatFacetValue } from '../components/store-filter-menu.js?v=20261021.3';
-import { showEmergencyStore, monitorStoreConnection } from '../services/emergency-store.js?v=20261211-order-prices';
+import { FILTER_KEYS, accentFor, facetDefinitions, facetOptions, formatFacetValue } from '../components/store-filter-menu.js?v=20261211-furniture-split';
+import { showEmergencyStore, monitorStoreConnection } from '../services/emergency-store.js?v=20261211-furniture-split';
 
 const query=new URLSearchParams(location.search);
 const landingHash=location.hash;
@@ -17,7 +17,7 @@ FILTER_KEYS.forEach(key=>{ const value=query.get(key); if(value!==null && value!
 let savedSize;try{savedSize=localStorage.getItem('volttech-catalogue-page-size');}catch{}
 const state={
   browseCategories:landingHash!=='#catalogue' && !['category','q','sort','page'].some(key=>query.has(key)) && !Object.keys(filters).length,
-  category:selected?.dataset.categoryLink || (['desks','gaming-chairs','office-chairs'].includes(query.get('category')) ? query.get('category') : 'all'),
+  category:selected?.dataset.categoryLink || (['desks-chairs','desks','gaming-chairs','office-chairs'].includes(query.get('category')) ? query.get('category') : 'all'),
   page:Math.max(1,Number(query.get('page'))||1),
   pageSize:pageSize(query.get('pageSize')||savedSize),
   filters,
@@ -33,7 +33,7 @@ const filterHost=document.getElementById('catalogue-smart-filters');
 const chipHost=document.getElementById('active-filter-chips');
 
 function categoryLabel(){
-  return categories.find(a=>a.dataset.categoryLink===state.category)?.dataset.label || ({desks:'Desks','gaming-chairs':'Gaming chairs','office-chairs':'Office chairs'}[state.category]) || 'All products';
+  return categories.find(a=>a.dataset.categoryLink===state.category)?.dataset.label || ({'desks-chairs':'Desks & chairs',desks:'Desks','gaming-chairs':'Gaming chairs','office-chairs':'Office chairs'}[state.category]) || 'All products';
 }
 
 function selectCategory(){

@@ -6,7 +6,7 @@ import { readPublicCatalogue } from './public-catalogue.js?v=20261112-arctic-cdn
 import { readLaunchSettings } from './home-integrations.js?v=20261102-failover1';
 import { publicCatalogueOnly } from './site-config.js?v=20261107-static1';
 import { addItem, notify } from './catalogue.js?v=20261107-static1';
-import { esc, imageMarkup, bindImages, filterProducts, jumpToCatalogueResults } from '../components/catalogue-view.js?v=20261108-winter2';
+import { esc, imageMarkup, bindImages, filterProducts, jumpToCatalogueResults } from '../components/catalogue-view.js?v=20261211-furniture-split';
 
 import { arcticOfferEnd, isArcticOffer } from './arctic-christmas.js';
 

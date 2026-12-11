@@ -2,9 +2,9 @@ import {dailyPriceNotice,hasDailyPricedItems} from '../services/daily-pricing.js
 import { groupedSpecifications, productKeyFacts, briefDescription, plainDescription } from '../components/product-summary.js?v=20261021.3';
 import { productGallery, bindProductGallery } from '../components/product-gallery.js?v=20261021.3';
 import { openCatalogue, showGate, publicProducts, withTimeout, addItem } from '../services/catalogue.js?v=20261107-static1';
-import { esc, safeLink, imageMarkup, bindImages, commerceState, priceMarkup, dataRows, productUrl } from '../components/catalogue-view.js?v=20261202-branches';
+import { esc, safeLink, imageMarkup, bindImages, commerceState, priceMarkup, dataRows, productUrl } from '../components/catalogue-view.js?v=20261211-furniture-split';
 import { connectCatalogueCart } from '../services/catalogue-cart.js?v=20261102-gpu3';
-import { showEmergencyProduct, monitorStoreConnection } from '../services/emergency-store.js?v=20261211-order-prices';
+import { showEmergencyProduct, monitorStoreConnection } from '../services/emergency-store.js?v=20261211-furniture-split';
 import { normalizeProductAddress } from '../services/product-permalinks.js?v=20261103-slugs1';
 const host = document.getElementById('product-detail'), title = document.getElementById('component-title');
 async function init() {

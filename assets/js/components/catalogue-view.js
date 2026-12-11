@@ -1,7 +1,7 @@
 import { publicProductSlug } from '../services/product-permalinks.js?v=20261103-slugs1';
 import { productImageUrl } from '../services/product-images.js?v=20261021.3';
 import { briefDescription } from './product-summary.js?v=20261021.3';
-import { matchesFacetFilters, categoryMatch } from './store-filter-menu.js?v=20261021.3';
+import { matchesFacetFilters, categoryMatch } from './store-filter-menu.js?v=20261211-furniture-split';
 import { localSearch } from '../services/product-search.js?v=20261202-precise';
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function safeLink(value) { if (!value || typeof value !== 'string') return ''; try { const u = new URL(value, location.href); return ['http:', 'https:'].includes(u.protocol) ? u.href : ''; } catch { return ''; } }
