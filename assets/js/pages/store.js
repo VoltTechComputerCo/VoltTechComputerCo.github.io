@@ -17,7 +17,7 @@ FILTER_KEYS.forEach(key=>{ const value=query.get(key); if(value!==null && value!
 let savedSize;try{savedSize=localStorage.getItem('volttech-catalogue-page-size');}catch{}
 const state={
   browseCategories:landingHash!=='#catalogue' && !['category','q','sort','page'].some(key=>query.has(key)) && !Object.keys(filters).length,
-  category:selected?.dataset.categoryLink || (['desks-chairs','desks','gaming-chairs','office-chairs'].includes(query.get('category')) ? query.get('category') : 'all'),
+  category:selected?.dataset.categoryLink || (['gaming-furniture','desks-chairs','desks','gaming-chairs','office-chairs'].includes(query.get('category')) ? query.get('category') : 'all'),
   page:Math.max(1,Number(query.get('page'))||1),
   pageSize:pageSize(query.get('pageSize')||savedSize),
   filters,
@@ -33,7 +33,7 @@ const filterHost=document.getElementById('catalogue-smart-filters');
 const chipHost=document.getElementById('active-filter-chips');
 
 function categoryLabel(){
-  return categories.find(a=>a.dataset.categoryLink===state.category)?.dataset.label || ({'desks-chairs':'Desks & chairs',desks:'Desks','gaming-chairs':'Gaming chairs','office-chairs':'Office chairs'}[state.category]) || 'All products';
+  return categories.find(a=>a.dataset.categoryLink===state.category)?.dataset.label || ({'gaming-furniture':'Gaming chairs & desks','desks-chairs':'Desks & chairs',desks:'Desks','gaming-chairs':'Gaming chairs','office-chairs':'Office chairs'}[state.category]) || 'All products';
 }
 
 function selectCategory(){
