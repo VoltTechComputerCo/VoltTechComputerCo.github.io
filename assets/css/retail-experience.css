@@ -349,3 +349,10 @@ html body[data-page=home] .home-creator .stream-visual img { aspect-ratio: 16 / 
 @media screen and (min-width: 90rem) {
   html body[data-page=builder] .builder-app > .wrap { width: calc(100% - 2 * var(--gutter)); }
 }
+
+/* Equal image wells independent of each product photograph's intrinsic ratio. */
+html body[data-page=home] .home-shop .department-card .department-image{position:relative;aspect-ratio:1/1;width:100%;min-height:0;box-sizing:border-box;overflow:hidden}
+html body[data-page=home] .home-shop .department-card .department-image img{position:absolute;inset:10%;width:80%;height:80%;max-width:none;max-height:none;object-fit:contain}
+html body[data-page=home] .home-shop .department-card[data-category=gaming-desks] .department-image img{inset:-7%;width:114%;height:114%}
+html body[data-page=store] #main-content .department-card[data-category=gaming-desks] .department-image{overflow:hidden}
+html body[data-page=store] #main-content .department-card[data-category=gaming-desks] .department-image img{inset:-6%;width:112%;height:112%;max-height:none;max-width:none}

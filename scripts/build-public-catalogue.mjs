@@ -46,3 +46,5 @@ const payload={schemaVersion:1,generatedAt:new Date().toISOString(),settings:set
 await fs.mkdir('assets/data',{recursive:true});
 await fs.writeFile('assets/data/catalogue.json.gz',gzipSync(JSON.stringify(payload),{level:9}));
 console.log(`Exported ${payload.products.length} public products; ${Buffer.byteLength(JSON.stringify(payload))} bytes`);
+
+console.log('LunaTech listings in snapshot:',publicRows.filter(row=>row.id.startsWith('lunatech-')).length);

@@ -33,3 +33,12 @@
 .vt-notify-placeholder svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5}
 html.vt-notify-open{overflow:hidden}
 .vt-notify-panel{overscroll-behavior:contain}
+
+/* Keep the count attached to the header bell, including when the placeholder is hidden. */
+[data-notifications-host] .vt-notify-placeholder[hidden],#vtNotifyButton #vtNotifyCount[hidden]{display:none!important}
+[data-notifications-host] #vtNotifyButton{position:relative;display:inline-grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;padding:0;box-sizing:border-box;color:var(--text,#e6f5f3);background:rgba(102,168,164,.09);border:1px solid var(--border-strong,#315154);border-radius:10px;overflow:visible;cursor:pointer}
+[data-notifications-host] #vtNotifyButton svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;opacity:1}
+html:not([data-theme=dark]) [data-notifications-host] #vtNotifyButton{color:#153f40}
+html[data-theme=dark] [data-notifications-host] #vtNotifyButton{color:#e5f8f6}
+[data-notifications-host] #vtNotifyButton:is(:hover,:focus-visible,[aria-expanded=true]){border-color:var(--teal,#24e2d0);background:rgba(40,199,179,.15)}
+[data-notifications-host] #vtNotifyCount:not([hidden]){position:absolute;display:grid;place-items:center;top:-6px;right:-5px;min-width:19px;height:19px;padding:0 4px;border-radius:999px;box-sizing:border-box;color:#042724;background:#42eddc;box-shadow:0 0 0 2px var(--panel,#102326);font:700 11px/1 system-ui;pointer-events:none}
