@@ -2,7 +2,7 @@
   "output": "builder/index.html",
   "title": "PC Builder & Parts Compatibility Checker | VoltTech",
   "description": "Choose compatible parts for a gaming or work PC. Save your build and request a VoltTech quote, with stock and final pricing confirmed before payment.",
-  "robots": "index, follow, max-image-preview:large",
+  "robots": "noindex, nofollow",
   "styles": [
     "assets/css/pages/builder.css?v=3.5.0",
     "assets/css/pages/builder-foundation.css?v=3.5.0"

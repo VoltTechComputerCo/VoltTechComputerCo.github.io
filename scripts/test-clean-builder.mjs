@@ -23,7 +23,7 @@ assert.ok(access.includes('admin.data === true'), 'Production preview still requ
 const controller = read('assets/js/pages/builder.js');
 assert.ok(controller.includes('enhanceBuilderExperience'), 'Clean Builder experience enhancement is explicitly initialised');
 assert.ok(controller.includes('applyBuilderHandoff'), 'Store-to-Builder handoff is owned by the clean services layer');
-assert.ok(controller.includes("import('../services/builder-account.js')"), 'Live account integration is loaded from the clean services layer');
+assert.ok(/import\('\.\.\/services\/builder-account\.js(?:\?v=[\w.-]+)?'\)/.test(controller), 'Live account integration is loaded from the clean services layer');
 assert.ok(!controller.includes('commerce/js/builder-handoff.js'), 'Legacy commerce handoff bootstrap is retired');
 assert.ok(!controller.includes('builder/js/account-integration.js'), 'Legacy Builder account bootstrap is retired');
 
