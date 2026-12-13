@@ -73,5 +73,5 @@ connectCart();
 import('./services/cart-drawer.js?v=20261112-cart-drawer').then(({mountCartDrawer}) => mountCartDrawer()).catch(() => {});
 if (!publicCatalogueOnly || !['home','store','product'].includes(document.body.dataset.page)) connectAccount(window.VOLTTECH_SUPABASE);
 if (['home', 'store'].includes(document.body.dataset.page)) {
-  import('./retail-rails.js?v=20261112-arctic-lights').then(({ mountRetailRails }) => mountRetailRails()).catch(() => {});
+  import('./retail-rails.js?v=20261213-frostline').then(({ mountRetailRails }) => mountRetailRails()).catch(() => {});
 }

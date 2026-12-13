@@ -1,3 +1,4 @@
+import { pickBundles, bundlePartReady } from './services/frostline.mjs';
 import { readPublicCatalogue } from './services/public-catalogue.js?v=20261112-arctic-cdn';
 import { bindImages, esc, imageMarkup, productUrl } from './components/catalogue-view.js?v=20261103-slugs1';
 
@@ -188,21 +189,11 @@ function productPicks(products, rotation) {
 }
 
 
-const christmasKits = [
-  ['Arctic Desk', 'Hall-effect keyboard, gaming mouse and extended mat.', ['syntech-252efe48b53c9c4f', 'tarsus-b18cbebb1bde2907', 'syntech-24e598e0290b69f6']],
-  ['Studio Frost', 'USB microphone and Logitech C922 webcam.', ['syntech-1b93dd06f4a79d81', 'tarsus-c09b7875db17d09f']],
-  ['Glacier Cooling', 'Kryonaut Extreme thermal paste and three ARGB fans.', ['lunatech-tg-ke-002-r', 'syntech-6e87597e781ca2c6']],
-  ['Core i5 DDR4 Upgrade', '14th-gen Core i5, B760 motherboard and 16 GB DDR4.', ['syntech-bb274cec734ad3da', 'syntech-b40a9ba67dd2504e', 'syntech-084da181540b2f7c']],
-  ['Ryzen 5 AM5 Upgrade', 'Ryzen 5 7600, B650 Wi-Fi motherboard and 16 GB DDR5.', ['syntech-7306642d77f7beb8', 'syntech-63672c8ba5f6d56f', 'syntech-d2a31defcde15b73']],
-  ['Ryzen X3D Gaming Upgrade', 'Ryzen 7 9800X3D, B850 Wi-Fi motherboard and 32 GB DDR5.', ['syntech-ea933c57bb51f01c', 'syntech-ae1dae62819c8aea', 'syntech-19638924107b4888']]
-];
-
 function showChristmasKits(anchor, products, generatedAt, preview = false) {
   const formatRand = new Intl.NumberFormat('en-ZA', { style:'currency', currency:'ZAR' });
   const customBundle = 'https://wa.me/27618435775?text=' + encodeURIComponent('Hi VoltTech, I’d like a custom Christmas hardware bundle. Can you help me choose parts for my setup and budget?');
   const byId = new Map(products.map(product => [product.id, product]));
-  const kits = christmasKits.map(([name, description, ids]) => ({name, description, ids, items:ids.map(id => byId.get(id))}))
-    .filter(kit => kit.items.every(product => product && (product.primary_image || product.direct_image)));
+  const kits = pickBundles(products, generatedAt);
   if (!kits.length) return;
   if (preview) {
     const feature = document.createElement('section');
@@ -219,7 +210,7 @@ function showChristmasKits(anchor, products, generatedAt, preview = false) {
   section.className = 'container christmas-kits';
   section.setAttribute('aria-labelledby', 'season-title');
   section.innerHTML = '<div class="rail-heading"><div><p class="eyebrow">VOLTTECH HOLIDAY EDITION</p><h2 id="season-title">Frostline Christmas Bundles</h2></div></div>' +
-    '<p>Stock and delivery are confirmed before payment.</p>' +
+    '<p>Bundles rotate daily. Stock and delivery are confirmed before payment.</p>' +
     '<p><a class="text-link" href="' + esc(customBundle) + '" target="_blank" rel="noopener noreferrer">Request a custom bundle ↗</a></p>' +
     '<div class="christmas-kit-grid">' + kits.map(({name, description, items}, index) =>
       '<article class="christmas-kit"><div class="christmas-kit-images">' + items.map(product =>
@@ -264,8 +255,9 @@ function showChristmasKits(anchor, products, generatedAt, preview = false) {
         const age = Date.now() - Date.parse(product.supplier_stock_checked_at || '');
         return !(age >= 0 && age < 10 * 3600000 && product.stock_qty >= quantity);
       });
-      if (staleSupplierStock || !eligibleCart(VT, bundleQuantities, fresh) || fresh.some(product => product.stock_qty == null || !(Number(product.retail_price) > 0) || product.currency !== 'ZAR')) {
-        status.textContent = 'This bundle is currently unavailable in the requested quantity.';
+      if (staleSupplierStock || fresh.length !== kit.ids.length || fresh.some(p => !bundlePartReady(p) || Number(p.retail_price) !== Number(byId.get(p.id)?.retail_price)) || !eligibleCart(VT, bundleQuantities, fresh) || fresh.some(product => product.stock_qty == null || !(Number(product.retail_price) > 0) || product.currency !== 'ZAR')) {
+        button.closest('article').remove();
+        status.textContent = 'Stock or pricing changed for this bundle. Nothing was added. Refresh to see current options.';
         return;
       }
       VT.saveCart(next);
