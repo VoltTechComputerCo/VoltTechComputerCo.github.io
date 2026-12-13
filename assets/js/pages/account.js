@@ -1,4 +1,4 @@
-import { renderCustomerWorkflow } from '../components/customer-workflow.js?v=20261021.3';
+import { renderCustomerWorkflow } from '../components/customer-workflow.js?v=20261213-remove';
 import {
   isAccountInspection, getAccountClient, safeReturnPath, accountCallbackUrl,
   continueAfterAuth, loadAccountNotifications, accountIsAdmin

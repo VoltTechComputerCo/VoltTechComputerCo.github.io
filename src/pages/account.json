@@ -6,12 +6,12 @@
   "styles": [
     "assets/css/notifications.css",
     "assets/css/pages/account.css",
-    "assets/css/components/customer-workflow.css?v=20261007"
+    "assets/css/components/customer-workflow.css?v=20261213-remove"
   ],
   "classic_scripts": [
     "supabase-config.js"
   ],
   "scripts": [
-    "assets/js/pages/account.js?v=20261213-switch"
+    "assets/js/pages/account.js?v=20261213-remove"
   ]
 }
