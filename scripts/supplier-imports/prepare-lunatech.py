@@ -40,6 +40,8 @@ for p in ET.parse(sys.argv[1]).getroot():
     assert qty >= 0
     images = [u.strip() for u in p.findtext('image_link', '').split(',') if u.strip()]
     assert all(u.startswith('https://lunatechit.co.za/') for u in images)
+    if not images and sku.upper() == 'MPSAS01117A':
+        images = ['https://www.arctic.de/media/84/c9/97/1722950916/LGA1200_115X_Mounting_Kit_2000x2000.webp']
     cost_incl = (cost * Decimal('1.15')).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
     retail = (cost_incl * Decimal('1.20')).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
     rows.append(dict(sku=sku, name=name, brand=brand, kind=kind, category=category,

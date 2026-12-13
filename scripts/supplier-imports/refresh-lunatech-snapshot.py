@@ -64,6 +64,8 @@ def refresh(payload, rows):
         if qty is not None:
             product['supplier_stock_checked_at'] = payload['generatedAt']
             matched += 1
+        if sku == 'mpsas01117a' and not image and not product.get('primary_image'):
+            image = 'https://www.arctic.de/media/84/c9/97/1722950916/LGA1200_115X_Mounting_Kit_2000x2000.webp'
         if image:
             product.update(primary_image=image, direct_image=image)
             pictures += 1
