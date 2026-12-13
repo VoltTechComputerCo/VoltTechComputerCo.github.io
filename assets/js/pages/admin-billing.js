@@ -58,7 +58,7 @@ function showProductResults(){
  const box=q('#billingProductResults');box.replaceChildren();activeOption=-1;
  for(const p of productMatches.slice(0,shown)){
   const b=document.createElement('button');b.type='button';b.id='billing-match-'+box.children.length;b.setAttribute('role','option');b.setAttribute('aria-selected','false');b.textContent=p.name;
-  const small=document.createElement('small');small.textContent=[p.identifiers?.mpn||p.identifiers?.sku||p.model,p.retail_price==null?'Enter selling price after adding':money(p.retail_price),p.stock_qty==null?'Stock unknown':p.stock_qty>0?'In stock':'Out of stock'].filter(Boolean).join(' · ');b.append(small);b.onclick=()=>addProduct(p);box.append(b);
+  const small=document.createElement('small');small.textContent=[p.identifiers?.mpn||p.identifiers?.sku||p.model,p.retail_price==null?'Enter selling price after adding':money(p.retail_price),p.stock_qty==null||!(Date.parse(p.price_checked_at)>Date.now()-172800000)?'Confirm stock and cost':p.stock_qty>0?'Supplier stock reported':'Unavailable'].filter(Boolean).join(' · ');b.append(small);b.onclick=()=>addProduct(p);box.append(b);
  }
  if(!productMatches.length)box.textContent='No matching products. Try a brand, model or SKU.';
  box.hidden=false;q('#billingProductSearch').setAttribute('aria-expanded','true');q('#billingMoreProducts').hidden=shown>=productMatches.length;
@@ -78,7 +78,7 @@ async function loadCatalogue(){
   const rows=[...first.data.products];const pages=Array.from({length:Math.max(0,Math.ceil(first.data.total/1000)-1)},(_,i)=>(i+1)*1000);
   for(let i=0;i<pages.length;i+=3){const results=await Promise.all(pages.slice(i,i+3).map(offset=>client.rpc('admin_billing_catalogue',{p_offset:offset})));for(const result of results){if(result.error)throw result.error;rows.push(...result.data.products);}}
   if(new Set(rows.map(p=>p.id)).size!==Number(first.data.total))throw Error('Catalogue count changed during loading. Reload to search the complete catalogue.');
-  products=rows;q('#billingProductCount').textContent=`${products.length} catalogue products ready. Brand spelling mistakes are supported.`;q('#billingProductSearch').disabled=false;
+  products=rows.filter(p=>p.visibility==='public'&&p.sale_mode!=='hidden');q('#billingProductCount').textContent=`${products.length} catalogue products ready. Brand spelling mistakes are supported.`;q('#billingProductSearch').disabled=false;
  }catch(e){q('#billingProductCount').textContent=e.message+' Use New document or reload to retry catalogue loading.';}
 }
 async function refreshDelivery(){
@@ -125,6 +125,19 @@ async function loadDocument(id){
 }
 async function save(issue){
  if(busy)return;if(!q('#billingForm').reportValidity())return;if(!customer){status('Select or create a customer first.');q('#billingCustomerSearch').focus();return;}if(!lines.length){status('Add at least one product, labour or service line.');return;}
+ if((issue||editingIssued)&&lines.some(i=>i.product_id)){
+  const data=inputs(), f=data.internal_financials;
+  let sales=0,costs=0;
+  for(const [n,line] of lines.entries()){
+   if(!line.product_id)continue;
+   const cost=Number(f.items[n].cost_incl),price=Number(line.unit_price);
+   if(!(cost>0)||Math.round(price*100)<Math.ceil(Math.round(cost*100)*110/100)){status('Line '+(n+1)+' needs a confirmed cost and at least 10% markup.');return;}
+   sales+=price*line.quantity;costs+=cost*line.quantity;
+  }
+  if(f.shipping_cost==null){status('Confirm actual shipping. Enter 0 for free collection.');return;}
+  const net=sales-Number(data.discount_total||0)-f.payment_fees-f.other_costs-Math.max(0,f.shipping_cost-Number(data.delivery_fee||0));
+  if(net+0.00001<costs*1.10){status('Adjust pricing. Fees, discounts or uncovered delivery leave less than 10% markup.');return;}
+ }
  const revising=editingIssued;busy=true;setEditorLocked(true);q('#newDocument').disabled=true;status(issue?'Creating document…':'Saving draft…');
  try{
   const data={...inputs(),edit_issued:editingIssued,id:current?.id||null,expected_updated_at:current?.updated_at,request_key:requestKey,customer_id:customer.id,issue:editingIssued||issue,items:lines.map(i=>({product_id:i.product_id||null,description:i.description,item_type:i.item_type,quantity:i.quantity,unit_price:i.unit_price}))};
@@ -169,14 +182,15 @@ function costInfo(line){
  const useSaved=Object.hasOwn(line,'_cost')&&(!offer||!line._supplier||line._supplier===offer.supplier_id);
  return {cost:useSaved?line._cost:offer?.cost_incl??(offer?.cost_excl!=null?Math.round(offer.cost_excl*115)/100:null),supplier:offer?.supplier_id||line._supplier||null,name:offer?.supplier_name||line._supplierName||(!line.product_id?'Direct labour / service cost':'Supplier not confirmed')};
 }
-function financePayload(){return {items:lines.map((line,index)=>{const info=costInfo(line);return {position:index+1,product_id:line.product_id||null,cost_incl:info.cost,supplier_id:info.supplier};}),shipping_cost:q('#billingActualShipping').value===''?null:Number(q('#billingActualShipping').value),payment_fees:Number(q('#billingPaymentFees').value||0),other_costs:Number(q('#billingOtherCosts').value||0)};}
+function financePayload(){return {items:lines.map((line,index)=>{const info=costInfo(line);return {position:index+1,product_id:line.product_id||null,cost_incl:info.cost,supplier_id:info.supplier,confirmed:!!line._confirmedRef?.trim(),reference:line._confirmedRef?.trim()||null};}),shipping_cost:q('#billingActualShipping').value===''?null:Number(q('#billingActualShipping').value),payment_fees:Number(q('#billingPaymentFees').value||0),other_costs:Number(q('#billingOtherCosts').value||0)};}
 function loadFinance(data){
  privateSaved=!!data.saved;for(const line of lines){const saved=(data.items||[]).find(i=>Number(i.position)===Number(line.position)&&String(i.product_id||'')===String(line.product_id||''));if(saved){line._cost=saved.cost_incl;line._supplier=saved.supplier_id;line._supplierName=saved.supplier_name;}}
  q('#billingActualShipping').value=data.shipping_cost??'';q('#billingPaymentFees').value=data.payment_fees??0;q('#billingOtherCosts').value=data.other_costs??0;
 }
 const percent=value=>value==null?'—':Number(value).toFixed(2)+'%';
 function renderCostRows(){
- const box=q('#billingCostRows');box.innerHTML=lines.map((line,index)=>{const info=costInfo(line),cost=info.cost,markup=cost>0?(Number(line.unit_price)/Number(cost)-1)*100:null;return `<article class="billing-cost-row"><h3>${esc(line.description||'Service line')}</h3><small>${esc(info.name)} · Qty ${esc(line.quantity)}</small><div class="billing-fields"><label>Unit supplier / direct cost incl. VAT (R)<input data-profit-cost="${index}" type="number" min="0" step="0.01" placeholder="Unknown — enter actual cost" value="${esc(cost??'')}"></label><label>Markup on cost (%)<input data-profit-markup="${index}" type="number" min="-100" step="0.01" placeholder="Needs a positive cost" value="${markup==null?'':markup.toFixed(2)}" ${lockedIssued()?'disabled':''}></label></div><p data-profit-line="${index}"></p></article>`;}).join('')||'<p>Add products or service lines to calculate profit.</p>';
+ const box=q('#billingCostRows');box.innerHTML=lines.map((line,index)=>{const info=costInfo(line),cost=info.cost,markup=cost>0?(Number(line.unit_price)/Number(cost)-1)*100:null;return `<article class="billing-cost-row"><h3>${esc(line.description||'Service line')}</h3><small>${esc(info.name)} · Qty ${esc(line.quantity)}</small><div class="billing-fields"><label>Unit supplier / direct cost incl. VAT (R)<input data-profit-cost="${index}" type="number" min="0" step="0.01" placeholder="Unknown — enter actual cost" value="${esc(cost??'')}"></label><label>Markup on cost (%)<input data-profit-markup="${index}" type="number" min="-100" step="0.01" placeholder="Needs a positive cost" value="${markup==null?'':markup.toFixed(2)}" ${lockedIssued()?'disabled':''}></label></div>${line.product_id&&!lockedIssued()?`<label>Supplier confirmation reference (required for stale stock, changed cost or insufficient quantity)<input data-stock-ref="${index}" value="${esc(line._confirmedRef||'')}" placeholder="Confirm stock, quantity and VAT-inclusive cost first"></label>`:''}<p data-profit-line="${index}"></p></article>`;}).join('')||'<p>Add products or service lines to calculate profit.</p>';
+ box.querySelectorAll('[data-stock-ref]').forEach(el=>el.oninput=()=>{lines[Number(el.dataset.stockRef)]._confirmedRef=el.value;});
  box.querySelectorAll('[data-profit-cost]').forEach(el=>el.oninput=()=>{const index=Number(el.dataset.profitCost),line=lines[index],info=costInfo(line);line._cost=el.value===''?null:Number(el.value);line._supplier=info.supplier;line._supplierName=info.name;const markup=box.querySelector(`[data-profit-markup="${index}"]`);markup.value=line._cost>0?((Number(line.unit_price)/line._cost-1)*100).toFixed(2):'';privateSaved=false;renderProfitSummary();});
  box.querySelectorAll('[data-profit-markup]').forEach(el=>el.oninput=()=>{if(lockedIssued())return;const index=Number(el.dataset.profitMarkup),line=lines[index],cost=costInfo(line).cost;if(cost==null||Number(cost)<=0||el.value==='')return;line.unit_price=Math.round(Number(cost)*(1+Number(el.value)/100)*100)/100;const selling=q(`#billingItems [data-line="${index}"] [data-field="unit_price"]`);if(selling)selling.value=line.unit_price;preview();});
  renderProfitSummary();
