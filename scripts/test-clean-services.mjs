@@ -29,7 +29,7 @@ for(const [page,key,price] of pages){
   for(const retired of ['fonts.googleapis.com','analytics.js','service-pages.css','service-network.css','service-malware.css','visual-system.css','visual-block-fix.css','phase9-business-finish.css','mobile-nav.css','volttech-experience.js','conversion-context.js','symptom-handoff.js']){
     assert.ok(!html.includes(retired),`${page} no longer depends on ${retired}`);
   }
-  assert.ok(!/<script(?![^>]*src=)[^>]*>[\s\S]*?<\/script>/i.test(html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/gi,'')),`${page} has no inline executable script`);
+  assert.ok(!/<script(?![^>]*src=)[^>]*>[\s\S]*?<\/script>/i.test(html.replace(`<script>try{document.documentElement.dataset.theme=localStorage.getItem('volttech-appearance')==='light'?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>`,'').replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/gi,'')),`${page} allows only the fixed theme initializer and structured data inline`);
   assert.ok(!/\sstyle="/i.test(html),`${page} has no inline style attributes`);
 }
 
@@ -39,7 +39,7 @@ assert.ok(security.includes('Programs or browser tools appeared that you don’t
 assert.ok(security.includes('exposure-scan.html'), 'Security page retains Exposure Scan handoff');
 
 const upgrades=read('pc-upgrades-pretoria.html');
-assert.ok(upgrades.includes('VoltTech is not currently selling or sourcing components.'), 'Upgrades page keeps current parts-supply boundary');
+assert.ok(upgrades.includes('Can you supply the parts?</summary><div><p>Yes. Browse the <a href="/store">VoltTech Store</a>'), 'Upgrades page keeps current parts-supply boundary');
 assert.ok(upgrades.includes('Full custom builds are not being actively offered yet.'), 'Upgrades page keeps current build boundary');
 
 const controller=read('assets/js/pages/service.js');

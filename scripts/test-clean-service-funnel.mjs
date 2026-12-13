@@ -43,7 +43,7 @@ for(const retired of retiredRefs){
   for(const cfg of Object.values(services)) assert.ok(!read(cfg.page).includes(retired),`${cfg.page} does not reference retired ${retired}`);
 }
 assert.ok(signal.includes('does <strong>not</strong> remotely scan'), 'Signal Scan keeps the visible remote-scan limitation');
-assert.ok(read('pc-upgrades-pretoria.html').includes('VoltTech is not currently selling or sourcing components.'),'Upgrade supply boundary remains explicit');
+assert.ok(read('pc-upgrades-pretoria.html').includes('Can you supply the parts?</summary><div><p>Yes. Browse the <a href="/store">VoltTech Store</a>'),'Upgrade service points customers to the active store');
 assert.ok(read('virus-malware-removal-pretoria.html').includes('exposure-scan.html'),'Security keeps Exposure Scan handoff');
 
 console.log('PASS: service → Signal Scan → service/contact round-trip contracts, issue keys, pricing and retained business boundaries');
