@@ -1,3 +1,4 @@
+import {mountFeed} from './assets/js/services/admin-stock-feed.js?v=20261213';
 import { copyDeliveryDetails } from './assets/js/services/admin-delivery.js?v=20261202';
 import { eftAmounts } from './assets/js/components/eft-payment.js?v=20261202-no-eft-discount';
 import { customerDirectory, customerJobs } from './operations-customers.js?v=20261022';
@@ -131,3 +132,5 @@ load();
 const incomingTimer=setInterval(checkIncomingOrders,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkIncomingOrders();});
 window.addEventListener('beforeunload',()=>clearInterval(incomingTimer));
+
+mountFeed(c,load);
