@@ -5,11 +5,15 @@ const base={visibility:'public',status:'active',sale_mode:'quote',stock_qty:3,ca
 const picks=departmentPicks([{...base,name:'RTX 3070 Ti',retail_price:99999},{...base,name:'RTX 5070',retail_price:18000},{...base,name:'RTX 5090',retail_price:50000,stock_qty:0},{...base,name:'Radeon RX9070 XT',retail_price:25000,visibility:'private'}]);
 assert.equal(picks.get('gpu').product.name,'RTX 5070');
 const home=fs.readFileSync('index.html','utf8'),store=fs.readFileSync('store.html','utf8');
-assert.equal((home.match(/data-department-image=/g)||[]).length,7);
-assert.equal((store.match(/data-department-image=/g)||[]).length,28);
+const images=html=>Array.from(html.matchAll(/data-department-image="([^"]+)"/g),m=>m[1]);
+const homeImages=images(home),storeImages=images(store);
+assert.equal(new Set(homeImages).size,9);
+assert.equal(new Set(storeImages).size,30);
+for(const key of homeImages)assert.ok(storeImages.includes(key),key);
+for(const key of ['gaming-chairs','gaming-desks','office-furniture'])assert.ok(homeImages.includes(key),key);
 for(const category of Object.keys(JSON.parse(fs.readFileSync('assets/categories/store-departments.json'))))assert.ok(fs.existsSync(`assets/categories/store-${category}.webp`));
 assert.ok(home.includes('name="q"')&&home.includes('Shop all products →'));
-console.log('PASS: available public products selected, newer gaming GPU preferred, all 20 local category images and direct home search');
+console.log('PASS: available public products selected, newer gaming GPU preferred, all local category images and direct home search');
 
 const facets=await import('../assets/js/components/store-filter-menu.js');
 assert.ok(facets.FILTER_KEYS.includes('laptopPurpose'));
