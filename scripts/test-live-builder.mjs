@@ -18,13 +18,22 @@ const ddr4=toBuilderProduct({...fixture,name:'DDR4 16GB Desktop Memory'});
 assert.ok(getCompatibility(ddr4,{motherboard:am5}).issues.some(x=>x.code==='memory-board-type'));
 assert.equal(estimatePower({cpu:am4}).estimated,0);
 assert.ok(estimatePower({cpu:am4}).missingPower.includes('cpu'));
+for(const changes of [{type:'case',name:'Fan air duct for PC chassis'},{type:'memory',name:'256MB DDR400'},{type:'storage',name:'Hard drive to floppy converter'}])assert.equal(isGamingPart({...fixture,...changes}),false);
 for(const budget of [15000,25000,40000]){
- const r=buildGuidedRecommendation({budget,useCase:'gaming',target:'1080p',priority:'balanced',storageNeed:1000},live.products);
+ const actual=buildGuidedRecommendation({budget,useCase:'gaming',target:'1080p',priority:'balanced',storageNeed:1000},live.products);
+ if(actual.ok){
+  assert.ok(actual.total<=budget);assert.equal(actual.report.issues.length,0);assert.ok(actual.build.psu.specs.wattage>=psuPlanningTarget(actual.build));
+ }else{
+  assert.match(actual.message,/within this budget/);assert.equal(actual.build,undefined);
+  console.log('No safe live recommendation for R'+budget);
+ }
+ if(!actual.ok){assert.ok(budget<40000,'R40k should still support a complete live build');continue;}
+ const r=actual;
  assert.equal(r.ok,true);assert.equal(r.report.issues.length,0);assert.ok(r.build.psu.specs.wattage>=psuPlanningTarget(r.build));
  assert.ok(r.report.unknowns.length>0,'Incomplete supplier specs remain unconfirmed');
  assert.ok(r.total<=budget,`Budget ${budget}`);
 }
-console.log(`PASS: ${live.products.length} current parts, retail prices, exclusions, socket/DDR conflicts, honest missing power and three guided budgets`);
+console.log(`PASS: ${live.products.length} current parts, retail prices, exclusions, socket/DDR conflicts, honest missing power and budget safeguards`);
 
 const payload=JSON.parse(gunzipSync(fs.readFileSync('assets/data/catalogue.json.gz')));
 payload.generatedAt=new Date().toISOString();

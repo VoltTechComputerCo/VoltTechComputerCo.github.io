@@ -8,7 +8,10 @@ export function isGamingPart(p) {
  if(!PART_TYPES.includes(p.type)||p.status!=='active'||p.visibility!=='public'||p.is_demo!==false||p.sale_mode==='hidden'||p.currency!=='ZAR'||!positive(p.retail_price)||!positive(p.stock_qty))return false;
  const n=String(p.name||''),kind=String(p.specs?.productKind||'');
  if(/\b(bundle|upgrade kit|barebone|server|workstation memory|registered|ECC|RDIMM)\b/i.test(n))return false;
- if(p.type==='memory')return /DDR[45]/i.test(n+' '+JSON.stringify(p.specs))&&!/SO[- ]?DIMM|notebook|laptop/i.test(n+' '+kind+' '+(p.specs?.['memory-form-factor']||''));
+ if(p.type==='case'&&/air duct|case fan|bracket|side panel|riser cable/i.test(n))return false;
+ if(p.type==='storage'&&/floppy|adapter|converter|caddy|cable/i.test(n))return false;
+ if(p.type==='cooler'&&/thermal paste|thermal compound|\bP[34]\b|fan clip|mounting kit/i.test(n))return false;
+ if(p.type==='memory')return !/DDR[123]\b|DDR400|\d+\s*MB\b/i.test(n)&&/DDR[45](?!\d)/i.test(n+' '+JSON.stringify(p.specs))&&!/SO[- ]?DIMM|notebook|laptop/i.test(n+' '+kind+' '+(p.specs?.['memory-form-factor']||''));
  if(p.type==='gpu')return /RTX\s*[345]\d{3}|RX\s*[6789]\d{3}|Arc\s*[AB]\d{3}/i.test(n)&&!/mobile|laptop/i.test(n);
  if(p.type==='storage')return !/external|portable|USB|NAS|surveillance|enclosure/i.test(n+' '+kind)&&/SSD|NVMe|SATA|hard (drive|disk)/i.test(n+' '+kind);
  if(p.type==='fan')return /case fan|chassis fan/i.test(n+' '+kind)&&!/standing|circulation|desktop air/i.test(n);

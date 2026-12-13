@@ -85,6 +85,7 @@ export function buildGuidedRecommendation(profile,catalogue,currency="ZAR"){
   const report=validateBuild(build), power=estimatePower(build), total=calculateBuildTotal(build);
   const confidence=(report.issues||[]).length?"conflict":(report.unknowns||[]).length?"needs-data":(report.warnings||[]).length?"review":"confirmed";
   const budgetState=total>budget.max?"over":total<budget.min*.82?"under":"within";
+  if(budgetState==="over")return fail("No compatible build within this budget was found in current stock. Request a manual quote or adjust the budget.");
   const notes=[];
 
   if(optimizer.applied.length){
@@ -110,7 +111,7 @@ function fail(message){return{ok:false,message}}
 function parseBudget(raw){
   const numeric=Number(raw);
   if(Number.isFinite(numeric)&&numeric>=10000){
-    const max=Math.round(numeric/5000)*5000;
+    const max=Math.floor(numeric);
     const target=Math.round(max*.92);
     const min=Math.round(max*.80);
     return{min,max,target,label:`Up to R${fmt(max)}`};
@@ -352,7 +353,7 @@ function rebalanceIfOverBudget(catalogue,initial,profile,budget,optimizer){
 
     const cheaper=getProductsByCategory(catalogue,type)
       .map(p=>({p,price:getProductPrice(p)}))
-      .filter(x=>x.price>0&&x.price<currentPrice&&candidateCompatible(x.p,withoutCategory(build,type)))
+      .filter(x=>x.price>0&&x.price<currentPrice&&(type!=="storage"||Number(x.p.specs?.capacityGB)>=Number(profile.storageNeed||0))&&(type!=="memory"||Number(x.p.specs?.capacityGB)>=8)&&candidateCompatible(x.p,withoutCategory(build,type)))
       .sort((a,b)=>b.price-a.price);
 
     // Prefer the smallest downgrade that is enough to close the gap.

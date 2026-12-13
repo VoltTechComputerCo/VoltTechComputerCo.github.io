@@ -4,7 +4,7 @@ import {
   getCompletedCategoryCount,getNextCategory,getCategorySummary,getStockLabel,getSelections,isMultiCategory
 } from "./build-engine.js?v=20261022.4";
 import {getCompatibility,validateBuild,estimatePower} from "./compatibility-engine.js?v=20261022.4";
-import {buildGuidedRecommendation,profileLabel} from "./guided-engine.js?v=20261022.4";
+import {buildGuidedRecommendation,profileLabel} from "./guided-engine.js?v=20261213.1";
 import {loadCatalogue} from "./data-loader.js?v=20261106-cdn";
 
 const e={

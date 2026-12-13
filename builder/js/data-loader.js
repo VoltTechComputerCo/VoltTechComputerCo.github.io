@@ -1,5 +1,5 @@
 import { readPublicCatalogue } from '../../assets/js/services/public-catalogue.js?v=20261102-gpu3';
-import { buildLiveCatalogue } from './live-catalogue.js?v=20261022.1';
+import { buildLiveCatalogue } from './live-catalogue.js?v=20261213.1';
 import {
   buildProductIdentityIndexes,
   normalizeCatalogueProducts,
