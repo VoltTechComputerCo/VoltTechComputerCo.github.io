@@ -40,6 +40,8 @@ for(const p of rows){
 }
 const publicRows=rows.filter(p=>p.status==='active'&&p.visibility==='public'&&p.is_demo===false&&p.sale_mode!=='hidden');
 if(publicRows.length!==rows.length)throw Error('Export includes a non-public product');
+if(publicRows.some(p=>p.retail_price!=null&&!(Number(p.retail_price)>0)))throw Error('Invalid customer price');
+console.log('Catalogue check',publicRows.length,'public rows,',publicRows.filter(p=>p.stock_qty==null).length,'pending stock confirmation');
 const payload={schemaVersion:1,generatedAt:new Date().toISOString(),settings:settings.data[0],categories:categories.data,products:settings.data[0].catalogue_enabled?publicRows:[]};
 await fs.mkdir('assets/data',{recursive:true});
 await fs.writeFile('assets/data/catalogue.json.gz',gzipSync(JSON.stringify(payload),{level:9}));

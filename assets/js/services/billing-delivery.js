@@ -4,8 +4,10 @@ export function deliveryGroups(lines,offers,selections={}){
  for(const line of lines){
   if(!line.product_id)continue;
   const available=offers.filter(o=>o.product_id===line.product_id);
-  const preferred=line.product_id.startsWith('syntech-')?'syntech':line.product_id.startsWith('lunatech-')?'lunatech':null;
-  const offer=available.find(o=>o.supplier_id===selections[line.product_id])||available.find(o=>o.supplier_id===preferred)||available.toSorted((a,b)=>Number(b.stock_qty>0)-Number(a.stock_qty>0)||(['syntech','tarsus','esquire'].indexOf(a.supplier_id)+1||99)-(['syntech','tarsus','esquire'].indexOf(b.supplier_id)+1||99))[0];
+  const priority=o=>['syntech','tarsus','esquire','lunatech'].indexOf(o.supplier_id)+1||99;
+  const covers=o=>Number(o.stock_qty)>=Math.max(1,Number(line.quantity)||1);
+  const offer=available.find(o=>o.supplier_id===selections[line.product_id])||available.toSorted((a,b)=>
+   Number(covers(b))-Number(covers(a))||priority(a)-priority(b)||Number(a.cost_incl??Infinity)-Number(b.cost_incl??Infinity))[0];
   const id=offer?.supplier_id||'unassigned';
   if(!groups.has(id))groups.set(id,{id,name:offer?.supplier_name||'Unassigned supplier',costExcl:0,known:true,items:[]});
   const group=groups.get(id);if(offer?.cost_excl==null)group.known=false;else group.costExcl+=Number(offer.cost_excl)*Number(line.quantity||0);

@@ -2,7 +2,7 @@ import {copyDeliveryDetails} from '../services/admin-delivery.js?v=20261202';
 import {paymentSummary,paymentConfirmationHtml,paymentConfirmationText} from '../services/billing-payments.js?v=20261026-payment';
 import {hasDailyPricedItems} from '../services/daily-pricing.js?v=20261026';
 import {invoiceProfit} from '../services/billing-profit.js?v=20261026';
-import {deliveryGroups,deliveryTotal,lunatechDeliveryQuote} from '../services/billing-delivery.js?v=20261026-lunatech';
+import {deliveryGroups,deliveryTotal,lunatechDeliveryQuote} from '../services/billing-delivery.js?v=20261213-stock';
 import {localSearch,searchCatalogue,normalizeSearch} from '../services/product-search.js?v=20261202-precise';
 import {billingDocumentHtml,totals,money,escapeHtml as esc} from '../services/billing-document.js?v=20261026-payment';
 const q=s=>document.querySelector(s),client=supabase.createClient(VOLTTECH_SUPABASE.url,VOLTTECH_SUPABASE.publishableKey);
@@ -104,7 +104,7 @@ function renderDelivery(){
  box.querySelectorAll('[data-lunatech-service]').forEach(el=>el.onchange=()=>{lunatechService=el.value;delete deliveryFees.lunatech;deliveryApplied=false;renderDelivery();});
  box.querySelectorAll('[data-lunatech-weight]').forEach(el=>el.onchange=()=>{lunatechWeight=el.value;delete deliveryFees.lunatech;deliveryApplied=false;renderDelivery();});
  box.querySelectorAll('[data-use-lunatech-rate]').forEach(el=>el.onclick=()=>{const group=groups.find(g=>g.id==='lunatech'),rate=lunatechDeliveryQuote({subtotalExcl:group.costExcl,known:group.known,service:lunatechService,billableKg:lunatechWeight});if(rate.amount==null){q('#billingDeliveryStatus').textContent=rate.note;return;}deliveryFees.lunatech=rate.amount;deliveryApplied=false;renderDelivery();q('#billingDeliveryStatus').textContent='LunaTech fee set to '+money(rate.amount)+'. Confirm the other fees, then Apply delivery breakdown.';});
- box.querySelectorAll('[data-source]').forEach(el=>el.onchange=()=>{deliverySelections[el.dataset.source]=el.value;deliveryApplied=false;renderDelivery();});
+ box.querySelectorAll('[data-source]').forEach(el=>el.onchange=()=>{deliverySelections[el.dataset.source]=el.value;for(const row of lines.filter(i=>i.product_id===el.dataset.source)){delete row._confirmedRef;delete row._cost;}deliveryApplied=false;renderDelivery();});
  box.querySelectorAll('[data-delivery-fee]').forEach(el=>el.oninput=()=>{deliveryFees[el.dataset.deliveryFee]=el.value;autoFree.delete(el.dataset.deliveryFee);deliveryApplied=false;q('#billingDeliveryStatus').textContent='Breakdown changed. Apply it to update the customer delivery total.';});
  renderCostRows();renderProfitSummary();if(lockedIssued())setEditorLocked(true);
 }

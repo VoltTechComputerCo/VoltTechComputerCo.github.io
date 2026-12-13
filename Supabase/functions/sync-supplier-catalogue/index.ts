@@ -38,7 +38,7 @@ async function stableId(supplier:string,sku:string){const d=await crypto.subtle.
 function activePromo(row:any){const p=num(row.promo_price);if(p===null||p<0||!row.promo_starts||!row.promo_ends)return null;const day=(v:any,end:boolean)=>new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(v))?String(v)+(end?"T23:59:59.999+02:00":"T00:00:00+02:00"):String(v));const a=day(row.promo_starts,false),b=day(row.promo_ends,true),now=new Date();if(!Number.isFinite(a.getTime())||!Number.isFinite(b.getTime())||now<a||now>b)return null;return p;}
 
 async function allProducts(admin:any){
- const out:any[]=[];for(let from=0;;from+=1000){const {data,error}=await admin.from("store_products").select("*").order('id').range(from,from+999);if(error)throw error;out.push(...(data||[]));if(!data||data.length<1000)break}return out
+ const out:any[]=[];for(let from=0;;from+=1000){const {data,error}=await admin.from("store_products").select("id,slug,type,brand,manufacturer,name,sale_mode,retail_price,short_description,highlights,identifiers,specs,compatibility,media,seo,metadata,featured,is_new,sort_priority,category_slug,condition,shipping_weight_kg,shipping_length_cm,shipping_width_cm,shipping_height_cm,shipping_packaging_verified").order('id').range(from,from+999);if(error)throw error;out.push(...(data||[]));if(!data||data.length<1000)break}return out
 }
 function indexes(products:any[]){const map=new Map<string,string>();for(const p of products){const ids=p.identifiers||{};for(const k of ["mpn","ean","gtin","upc","sku","supplierSku"]){const v=cleanId(ids[k]);if(v&&!['N/A','NA','-','NONE','NULL','UNKNOWN','0'].includes(v)&&!map.has(k+":"+v))map.set(k+":"+v,p.id)}}return map}
 function matchProduct(ix:Map<string,string>,ids:any){for(const k of ["mpn","ean","gtin","upc","sku"]){const v=cleanId(ids[k]);if(v&&ix.has(k+":"+v))return ix.get(k+":"+v)||null}return null}
@@ -48,7 +48,8 @@ async function fetchTarsus(token:string){
  if(!r.ok)throw new Error("Tarsus API returned HTTP "+r.status);
  return {data:await r.json(),scheme:"authorization",statuses:[{scheme:"authorization",status:r.status}]};
 }
-async function fetchSyntech(url:string){const u=new URL(url);if(u.protocol!=="https:"||!(u.hostname==="syntech.co.za"||u.hostname.endsWith(".syntech.co.za")))throw new Error("Invalid Syntech feed host");let r:Response;let target=url;for(let hop=0;;hop++){const next=new URL(target);if(next.protocol!=="https:"||!(next.hostname==="syntech.co.za"||next.hostname.endsWith(".syntech.co.za")))throw new Error("Syntech redirected to an unsupported host");r=await fetch(target,{headers:{Accept:"application/json"},redirect:"manual"});if(![301,302,303,307,308].includes(r.status))break;const location=r.headers.get("location");if(!location||hop>=3)throw new Error("Syntech feed redirect could not be resolved");target=new URL(location,target).href;}if(!r.ok)throw new Error("Syntech feed returned HTTP "+r.status);const payload=await r.json();const root=payload?.syntechstock||payload;if(root.currency!=="ZAR"||!Array.isArray(root.products)||root.products.length!==Number(root.count))throw new Error("Incomplete feed or unsupported currency; catalogue unchanged");return payload;}
+async function fetchSyntech(url:string){const u=new URL(url);if(u.protocol!=="https:"||!(u.hostname==="syntech.co.za"||u.hostname.endsWith(".syntech.co.za")))throw new Error("Invalid Syntech feed host");let r:Response;let target=url;for(let hop=0;;hop++){const next=new URL(target);if(next.protocol!=="https:"||!(next.hostname==="syntech.co.za"||next.hostname.endsWith(".syntech.co.za")))throw new Error("Syntech redirected to an unsupported host");r=await fetch(target,{headers:{Accept:"application/json"},redirect:"manual"});if(![301,302,303,307,308].includes(r.status))break;const location=r.headers.get("location");if(!location||hop>=3)throw new Error("Syntech feed redirect could not be resolved");target=new URL(location,target).href;}if(!r.ok)throw new Error("Syntech feed returned HTTP "+r.status);const payload=await r.json();const root=payload?.syntechstock||payload;const partial=Array.isArray(root.products)&&root.products.length>=2000&&Number(root.count)===root.products.length+1&&new Set(root.products.map((r:any)=>String(r.sku??"").trim()).filter(Boolean)).size===root.products.length;
+if(String(root.currency).trim().toUpperCase()!=="ZAR"||!Array.isArray(root.products)||!root.products.length||(!partial&&root.products.length!==Number(root.count)))throw new Error(`Syntech validation failed: ZAR=${String(root.currency).trim().toUpperCase()==="ZAR"}, products=${root.products?.length??-1}, stock=${root.stock?.length??-1}, declared=${Number(root.count)}; unchanged`);return {payload,partial};}
 
 function normaliseTarsus(payload:any){
  const rows=Array.isArray(payload?.Products)?payload.Products:[];
@@ -72,12 +73,32 @@ function normaliseSyntech(payload:any,existing:Map<string,any>){
  }).filter(Boolean)
 }
 
-async function persist(admin:any,supplier:any,items:any[],authScheme:string|null){
- const products=await allProducts(admin),ix=indexes(products),byId=new Map(products.map(p=>[p.id,p])),affected=new Set<string>(),productRows:any[]=[],offers:any[]=[];
+// Compact, read-only supplier-offer lookup. Compare quantities and prices before
+// rewriting large product rows or recomputing pricing on unchanged hourly feed data.
+async function existingSupplierOffers(admin:any,supplierId:string){
+ const found:any[]=[];
+ for(let from=0;;from+=1000){
+  const {data,error}=await admin.from("store_supplier_offers")
+   .select("product_id,supplier_sku,cost_price,stock_qty,stock_status")
+   .eq("supplier_id",supplierId).order("id").range(from,from+999);
+  if(error)throw error;
+  found.push(...(data||[]));
+  if(!data||data.length<1000)break;
+ }
+ const offers=new Map<string,any>();
+ for(const o of found){const key=String(o.supplier_sku);offers.set(key,offers.has(key)?null:o)}
+ return offers;
+}
+async function persist(admin:any,supplier:any,items:any[],authScheme:string|null,preloadedProducts:any[]|null=null,mode:string="full",incomplete=false){
+ const products=preloadedProducts??await allProducts(admin),ix=indexes(products),byId=new Map(products.map(p=>[p.id,p])),affected=new Set<string>(),productRows:any[]=[],offers:any[]=[];
+ const beforeOffers=await existingSupplierOffers(admin,supplier.id);
  for(const item of items){
+  const mapped=beforeOffers.get(String(item.sku));
+  if((incomplete&&!mapped)||(mapped===null)||!(Number(item.cost)>0))continue;
   const ids={mpn:item.mpn||null,ean:item.ean||null,sku:item.sku,supplier:supplier.id,supplierSku:item.sku};
-  let id=matchProduct(ix,ids);if(!id){id=await stableId(supplier.id,item.sku);ix.set("sku:"+cleanId(item.sku),id)}
+  let id=mapped?.product_id||ix.get("sku:"+cleanId(item.sku))||matchProduct(ix,ids);if(!id){id=await stableId(supplier.id,item.sku);ix.set("sku:"+cleanId(item.sku),id)}
   const current=byId.get(id),meta=current?.metadata||{},mediaCurated=meta.media_curated===true||meta.media_curated==="true",descCurated=meta.description_curated===true||meta.description_curated==="true";
+  if(meta.vt_supplier_hold)continue;
   const media=item.image&&!mediaCurated?{primaryImage:item.image,directImage:item.image,images:item.images||[item.image],sourceType:"supplier-feed",imageStrategy:supplier.id+"-feed"}:(current?.media||{});
   productRows.push({
    id,slug:current?.slug||id,type:meta.identity_curated?current.type:item.type,brand:current?.brand&&current.brand!=="Unspecified"?current.brand:item.brand,manufacturer:current?.manufacturer&&current.manufacturer!=="Unspecified"?current.manufacturer:item.brand,name:current?.name||item.name,
@@ -94,14 +115,45 @@ async function persist(admin:any,supplier:any,items:any[],authScheme:string|null
   affected.add(id)
  }
  const mergedProducts=[...new Map(productRows.map(p=>[p.id,p])).values()];
+ if(!offers.length)throw new Error("No verified supplier mappings");
  const uniqueOffers=[...new Map(offers.map(o=>[JSON.stringify([o.product_id,o.supplier_id,o.supplier_sku]),o])).values()];
- for(let i=0;i<mergedProducts.length;i+=100){const {error}=await admin.from("store_products").upsert(mergedProducts.slice(i,i+100),{onConflict:"id"});if(error)throw error}
+ // Hourly Syntech stock/price verification should not rewrite the entire 100MB
+ // product table when the supplier's numbers did not actually change.
+ const deltaSync=supplier.id==="syntech";
+
+ const changedIds=new Set<string>();
+ if(deltaSync){
+  for(const offer of uniqueOffers){
+   const old=beforeOffers.get(String(offer.supplier_sku));
+   if(!old||old.product_id!==offer.product_id
+    ||Number(old.cost_price)!==Number(offer.cost_price)
+    ||old.stock_qty!==offer.stock_qty||old.stock_status!==offer.stock_status){
+    changedIds.add(offer.product_id);
+   }
+  }
+ }else{
+  for(const id of affected)changedIds.add(id);
+ }
+ const productsToWrite=deltaSync?mergedProducts.filter(row=>{
+  const old=byId.get(row.id);
+  return !old||changedIds.has(row.id)
+   ||old.media?.primaryImage!==row.media?.primaryImage
+   ||old.short_description!==row.short_description
+   ||old.name!==row.name||old.brand!==row.brand
+   ||old.category_slug!==row.category_slug||old.type!==row.type;
+ }):mergedProducts;
+ // If metadata/images changed, recompute the preferred offer as well.
+ for(const row of productsToWrite)changedIds.add(row.id);
+ // Product payloads are large and four curation triggers run per row;
+ // smaller batches avoid Supabase's 8-second API statement timeout.
+ for(let i=0;i<productsToWrite.length;i+=25){const {error}=await admin.from("store_products").upsert(productsToWrite.slice(i,i+25),{onConflict:"id"});if(error)throw error}
+ // Recheck every offer's last_checked timestamp even when stock is unchanged.
  for(let i=0;i<uniqueOffers.length;i+=100){const {error}=await admin.from("store_supplier_offers").upsert(uniqueOffers.slice(i,i+100),{onConflict:"product_id,supplier_id,supplier_sku"});if(error)throw error}
- const ids=[...affected];for(let i=0;i<ids.length;i+=500){const {error}=await admin.rpc("vt_update_preferred_offer_products",{p_ids:ids.slice(i,i+500)});if(error)throw error;}
- const {error:merchError}=await admin.rpc("vt_refresh_store_merchandising");if(merchError)throw merchError;
+ const ids=[...new Set([...changedIds,...uniqueOffers.map(o=>o.product_id)])];for(let i=0;i<ids.length;i+=50){const {error}=await admin.rpc("vt_update_preferred_offer_products",{p_ids:ids.slice(i,i+50)});if(error)throw error;}
+ // Daily merchandising runs separately so a ranking timeout cannot fail the inventory sync.
  const {data:latestSupplier}=await admin.from("store_suppliers").select("metadata").eq("id",supplier.id).maybeSingle();
- await admin.from("store_suppliers").update({feed_status:"live",feed_last_synced_at:new Date().toISOString(),metadata:{...(latestSupplier?.metadata||supplier.metadata||{}),last_error:null,sync_paused_until:null,last_sync_rows:items.length,...(authScheme?{api_auth_scheme:authScheme}:{})},updated_at:new Date().toISOString()}).eq("id",supplier.id);
- return{products:mergedProducts.length,offers:uniqueOffers.length}
+ await admin.from("store_suppliers").update({feed_status:incomplete?"snapshot":"live",feed_last_synced_at:new Date().toISOString(),metadata:{...(latestSupplier?.metadata||supplier.metadata||{}),last_error:incomplete?"Feed count differs by one. Matched SKUs refreshed only. Omitted and ambiguous codes require confirmation.":null,sync_paused_until:null,last_sync_rows:items.length,...(authScheme?{api_auth_scheme:authScheme}:{})},updated_at:new Date().toISOString()}).eq("id",supplier.id);
+ return{products:mergedProducts.length,updated_products:productsToWrite.length,rechecked_offers:uniqueOffers.length,repriced_products:ids.length,offers:uniqueOffers.length}
 }
 
 Deno.serve(async(req:Request)=>{
@@ -119,15 +171,15 @@ Deno.serve(async(req:Request)=>{
   if(scheduled&&!["syntech","tarsus"].includes(supplierId))return reply({error:"Invalid scheduled supplier"},400,origin);
   const {data:supplier,error:supplierError}=await admin.from("store_suppliers").select("*").eq("id",supplierId).maybeSingle();if(supplierError||!supplier)return reply({error:"Unknown supplier"},400,origin);
 
-  let items:any[]=[],scheme:string|null=null;
+  let incomplete=false;let items:any[]=[],scheme:string|null=null,existingProducts:any[]|null=null;
   if(scheduled&&supplierId==="tarsus"&&supplier.feed_status==="blocked")return reply({ok:true,skipped:true,message:"Tarsus is refusing API access; use manual Sync feed after access is restored."},200,origin);
   if(supplierId==="tarsus"){const {data:token,error}=await admin.rpc("vt_supplier_secret",{p_name:"tarsus_api_token"});if(error||!token)throw new Error("Tarsus API token is not configured");const result=await fetchTarsus(token);scheme=result.scheme;items=normaliseTarsus(result.data)}
   else if(supplierId==="syntech"){const secretName=mode==="update"?"syntech_update_feed_url":"syntech_full_feed_url";const {data:feedUrl,error}=await admin.rpc("vt_supplier_secret",{p_name:secretName});if(error||!feedUrl)throw new Error("Syntech "+mode+" feed URL is not configured yet");const {data:claimed,error:claimError}=await admin.rpc("vt_claim_syntech_sync");if(claimError)throw claimError;if(!claimed)return reply({ok:true,skipped:true,message:"Sync paused or recently attempted"},200,origin);
-   const existingProducts=await allProducts(admin),existing=new Map<string,any>();for(const p of existingProducts){if((p.metadata?.connected_suppliers||[]).includes("syntech"))existing.set(String(p.metadata?.supplierSku||p.identifiers?.sku||p.identifiers?.mpn),p);}
-   const payload=await fetchSyntech(feedUrl);items=normaliseSyntech(payload,existing);
-   if(mode==="full"){const root=payload?.syntechstock||payload,present=new Set(root.products.map((p:any)=>String(p.sku)));const gone=Array.from(existing.keys()).filter(sku=>!present.has(sku));for(let i=0;i<gone.length;i+=100){const {error}=await admin.from("store_supplier_offers").update({stock_qty:0,stock_status:"out-of-stock",last_checked:new Date().toISOString()}).eq("supplier_id","syntech").in("supplier_sku",gone.slice(i,i+100));if(error)throw error;}if(gone.length){const {error}=await admin.rpc("vt_update_preferred_offer_products",{p_ids:gone.map(sku=>existing.get(sku).id)});if(error)throw error;}}}
+   existingProducts=await allProducts(admin);const existing=new Map<string,any>();for(const p of existingProducts){if((p.metadata?.connected_suppliers||[]).includes("syntech"))existing.set(String(p.metadata?.supplierSku||p.identifiers?.sku||p.identifiers?.mpn),p);}
+   const {payload,partial}=await fetchSyntech(feedUrl);incomplete=partial;items=normaliseSyntech(payload,existing);
+   if(!partial&&mode==="full"){const root=payload?.syntechstock||payload,present=new Set(root.products.map((p:any)=>String(p.sku)));const gone=Array.from(existing.keys()).filter(sku=>!present.has(sku));for(let i=0;i<gone.length;i+=100){const {error}=await admin.from("store_supplier_offers").update({stock_qty:0,stock_status:"out-of-stock",last_checked:new Date().toISOString()}).eq("supplier_id","syntech").in("supplier_sku",gone.slice(i,i+100));if(error)throw error;}if(gone.length){const {error}=await admin.rpc("vt_update_preferred_offer_products",{p_ids:gone.map(sku=>existing.get(sku).id)});if(error)throw error;}}}
   else return reply({error:"Esquire continues to use its existing CSV importer."},409,origin);
   if(!items.length)throw new Error("Supplier feed returned no eligible VoltTech catalogue rows");
-  const saved=await persist(admin,supplier,items,scheme);return reply({ok:true,supplier:supplierId,mode,eligible_rows:items.length,...saved},200,origin)
+  const saved=await persist(admin,supplier,items,scheme,existingProducts,mode,incomplete);return reply({ok:true,supplier:supplierId,mode,eligible_rows:items.length,...saved},200,origin)
  }catch(e){console.error("supplier sync failed");try{const url=Deno.env.get("SUPABASE_URL"),serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(url&&serviceKey){const admin=createClient(url,serviceKey);const {data:previous}=await admin.from("store_suppliers").select("metadata").eq("id",requestedSupplier).maybeSingle();if(requestedSupplier)await admin.from("store_suppliers").update({feed_status:String(e?.message||e).includes("HTTP 403")?"blocked":"error",metadata:{...(previous?.metadata||{}),last_error:String(e?.message||e).slice(0,300),...(String(e?.message||e).includes("HTTP 429")?{sync_paused_until:new Date(Date.now()+3600000).toISOString()}:{})},updated_at:new Date().toISOString()}).eq("id",requestedSupplier)}}catch{}return reply({error:String(e?.message||"Supplier catalogue sync failed")},500,origin)}
 });

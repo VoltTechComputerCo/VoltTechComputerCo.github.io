@@ -14,3 +14,8 @@ assert.equal(quote('regional').amount,null);assert.equal(quote('major',1000,3.01
 assert.equal(quote('local',1000,'').amount,null);assert.equal(lunatechDeliveryQuote({service:'local',subtotalExcl:3000,known:false,billableKg:1}).amount,109.25);
 const mixed=deliveryGroups([{product_id:'syntech-cooler',quantity:1},{product_id:'lunatech-putty',quantity:5}],offers);assert.equal(mixed.find(g=>g.id==='syntech').free,false);assert.equal(mixed.find(g=>g.id==='lunatech').free,true);
 console.log('PASS: LunaTech VAT-inclusive tariffs, independent free-delivery threshold, same-day exception, billable weight and quote-only routes');
+
+const stockOptions=[{...offers[0],stock_qty:1},{...offers[0],supplier_id:'tarsus',stock_qty:4}];
+assert.equal(deliveryGroups([{product_id:'syntech-cooler',quantity:2}],stockOptions)[0].id,'tarsus');
+assert.equal(deliveryGroups([{product_id:'syntech-cooler',quantity:1}],stockOptions)[0].id,'syntech');
+console.log('PASS: supplier must cover the requested quantity before priority applies');
