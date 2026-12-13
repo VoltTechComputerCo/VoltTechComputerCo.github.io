@@ -1,3 +1,4 @@
+import {stockText} from '../services/stock-text.mjs';
 import {productCopy,productIntro,productTitle} from './product-copy.mjs';
 import { publicProductSlug } from '../services/product-permalinks.js?v=20261103-slugs1';
 import { productImageUrl } from '../services/product-images.js?v=20261021.3';
@@ -33,12 +34,7 @@ export function bindImages(root) {
 }
 export const outOfStock = p => String(p.stock_status || '').toLowerCase().replace(/-/g, '_') === 'out_of_stock' || (p.stock_qty != null && p.stock_qty !== "" && Number(p.stock_qty) <= 0);
 
-function branchStockLabel(p){
- const b=p.supplier_branches, time=Date.parse(b?.checked_at||'');
- if(!b||!Number.isFinite(time)||Date.now()-time>48*60*60*1000||time>Date.now()+5*60*1000)return '';
- const parts=[['JHB',b.jhb],['CPT',b.cpt]].filter(([,n])=>Number.isInteger(n)&&n>0).map(([name,n])=>n<5?name+' (Only '+n+' left)':name);
- return parts.length?'Available from supplier: '+parts.join(' · ')+'. Stock confirmed at checkout.':'';
-}
+const branchStockLabel=stockText;
 export function commerceState(VT, p, preview = false) {
   const demo = p.is_demo !== false;
   const priced = !demo && !outOfStock(p) && ['ZAR','USD','EUR','GBP'].includes(p.currency || 'ZAR') && p.retail_price !== null && p.retail_price !== '' && Number.isFinite(Number(p.retail_price)) && Number(p.retail_price) >= 0;

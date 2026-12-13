@@ -1,3 +1,4 @@
+import {stockText} from './stock-text.mjs';
 import {productCopy,productIntro} from '../components/product-copy.mjs';
 import { loadSupplierSpecifications } from '../services/supplier-specifications.js';
 import { publicProductSlug } from './product-permalinks.js?v=20261103-slugs1';
@@ -74,13 +75,7 @@ const outOfStock=product=>String(product.stock_status || '').replaceAll('_','-')
 
 const zar=new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'});
 const listedPrice=product=>outOfStock(product)?'<strong style="display:inline-block;background:#a00822;color:white;padding:6px 12px;border-radius:6px">OUT OF STOCK</strong>':product.retail_price===null?'':`<p class="catalogue-price"><strong>${esc(zar.format(product.retail_price))}</strong> <span class="listed-price-label">Listed price</span></p>`;
-function availabilityCopy(product){
- if(outOfStock(product))
-  return 'Out of stock. Contact us for restock information.';
- if(canAddSnapshot(product))
-  return 'Available from supplier. Stock confirmed at checkout.';
- return 'Contact us for availability.';
-}
+const availabilityCopy=stockText;
 
 function canAddSnapshot(product) {
   return product.stock_qty > 0 && !outOfStock(product) && Number(product.retail_price)>0 && Date.parse(product.price_checked_at)>=Date.now()-48*3600000;

@@ -9,7 +9,7 @@ for(const query of ['DeepCool','deepcol','depecool','deep cool']){
  const result=filterProducts(products,{category:'all',filters:{},search:query,sort:'featured'});
  assert.deepEqual(new Set(result.map(p=>p.id)),new Set(deepcool.map(p=>p.id)),query+' must return the full brand range');
 }
-assert.equal(localSearch(products,'thermal grizly').size,100);
+assert.deepEqual(new Set(localSearch(products,'thermal grizly').keys()),new Set(products.filter(p=>normalizeSearch(p.brand)==='thermal grizzly').map(p=>p.id)));
 assert.equal(localSearch(products,'ACFRE00123A').size,1);
 assert.equal(localSearch(products,'zzzxxyq').size,0);
 assert.equal(localSearch(products,'deepcool ak620').size,2);

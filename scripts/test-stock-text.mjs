@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {stockText} from '../assets/js/services/stock-text.mjs';
+const date=new Date().toISOString();
+const p={id:'test',price_checked_at:date,stock_status:'in-stock',stock_qty:107};
+const b={exact:true,product_id:p.id,checked_at:date,jhb:100,cpt:7};
+assert.equal(stockText({...p,supplier_branches:b}),'100 in stock in JHB / 7 in stock in CPT');
+assert.equal(stockText({...p,supplier_branches:{...b,cpt:0}}),'100 in stock in JHB');
+assert.equal(stockText(p),'107 in stock');
+assert.equal(stockText({...p,stock_qty:null}),'In stock');
+assert.equal(stockText({...p,stock_qty:0}),'Out of stock');
+assert.equal(stockText({...p,stock_qty:null,stock_status:'unknown'}),'Check availability');
+assert.equal(stockText(p,Date.now()+49*3600000),'Check availability');
+assert.equal(stockText({...p,supplier_branches:{...b,exact:false}}),'107 in stock');
+assert.equal(stockText({...p,stock_qty:3,supplier_branches:b}),'3 in stock');
+console.log('PASS: location, total, unquantified, sold out, unverified, expired and mismatched stock');

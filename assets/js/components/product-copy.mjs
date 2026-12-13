@@ -149,6 +149,7 @@ export function productCopy(p){
  for(const [k,v] of Object.entries(specs))add(k,v);
  const warranty=n.match(/\bWarranty:\s*(.{1,60})$/i)?.[1]||specs.warranty||specs.Warranty||(p.warranty_months!=null?p.warranty_months+' months':'');
  if(warranty&&clean(warranty).length<90)points.set('Warranty',clean(warranty).replace(/^(\d+)Y\b/i,'$1-year'));
+ if(sku(p)==='BX8071514400')points.set('Cores','10 (6 performance, 4 efficient)');
  const id=sku(p);
  if(id)points.set('Product code',id);
  const type=types[kind]||types[p.category_slug]||'Product';

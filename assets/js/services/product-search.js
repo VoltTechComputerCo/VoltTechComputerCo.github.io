@@ -19,7 +19,7 @@ export function localSearch(products,query){
   const typed=words.slice(0,n).join('');let score=0;
   if(brand===typed)score=2;
   else if(n===words.length&&typed.length>=2&&brand.startsWith(typed))score=1;
-  else if(words.length===1&&typed.length>=4&&Math.abs(brand.length-typed.length)<=2){const distance=editDistance(brand,typed);if(distance<=2)score=.7-distance*.08;}
+  else if((words.length===1||n>1&&typed.length>=7)&&typed.length>=4&&Math.abs(brand.length-typed.length)<=2){const distance=editDistance(brand,typed);if(distance<=(n>1?1:2))score=.7-distance*.08;}
   if(score)candidates.push({brand,n,score});
  }
  candidates.sort((a,b)=>b.score-a.score||b.n-a.n);chosen=candidates[0]||null;if(chosen&&candidates.some(c=>c.brand!==chosen.brand&&c.score>=chosen.score-.07))chosen=null;

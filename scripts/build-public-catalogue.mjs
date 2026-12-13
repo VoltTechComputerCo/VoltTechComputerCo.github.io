@@ -28,10 +28,10 @@ const rows=[...first.data];
 const pages=await Promise.all(Array.from({length:Math.max(0,Math.ceil(first.count/1000)-1)},(_,i)=>read('store_products',{...params,offset:(i+1)*1000})));
 for(const page of pages)rows.push(...page.data);
 if(rows.length!==first.count||new Set(rows.map(p=>p.id)).size!==rows.length)throw Error('Catalogue export count mismatch');
-// This endpoint returns only freshness-checked, capped public branch availability.
+// This endpoint returns only freshness-checked, matched public branch availability.
 const branchRows=await read('rpc/public_syntech_branch_stock',{});
 const branches=new Map(branchRows.data.map(row=>[row.product_id,row]));
-for(const row of rows){const branch=branches.get(row.id);if(branch)row.supplier_branches=branch;}
+for(const row of rows){const branch=branches.get(row.id);if(branch)row.supplier_branches={...branch,exact:true};}
 // Cached supplier quantities expire even if no scheduled import succeeded.
 for(const p of rows){
  const description=String(p.short_description||'').replace(/<[^>]*>|\[embed\][\s\S]*?\[\/embed\]/gi,' ').replace(/&amp;/g,'&').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();

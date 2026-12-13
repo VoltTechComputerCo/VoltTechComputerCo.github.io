@@ -1,3 +1,4 @@
+import {stockText} from '../services/stock-text.mjs';
 import {productCopy,productIntro} from '../components/product-copy.mjs';
 import { productProfile } from '../components/product-profile.mjs';
 import { loadSupplierSpecifications } from '../services/supplier-specifications.js';
@@ -7,7 +8,7 @@ import { productGallery, bindProductGallery } from '../components/product-galler
 import { openCatalogue, showGate, publicProducts, withTimeout, addItem } from '../services/catalogue.js?v=20261107-static1';
 import { outOfStock, esc, safeLink, imageMarkup, bindImages, commerceState, priceMarkup, dataRows, productUrl } from '../components/catalogue-view.js?v=20261213-stock';
 import { connectCatalogueCart } from '../services/catalogue-cart.js?v=20261102-gpu3';
-import { showEmergencyProduct, monitorStoreConnection } from '../services/emergency-store.js?v=20261213-copy';
+import { showEmergencyProduct, monitorStoreConnection } from '../services/emergency-store.js?v=20261213-branches';
 import { normalizeProductAddress } from '../services/product-permalinks.js?v=20261103-slugs1';
 const host = document.getElementById('product-detail'), title = document.getElementById('component-title');
 async function init() {
@@ -20,7 +21,7 @@ async function init() {
     try {
       const cfg=window.VOLTTECH_SUPABASE;
       const response=await fetch(cfg.url+'/rest/v1/rpc/public_syntech_branch_stock',{method:'POST',headers:{apikey:cfg.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({p_product_id:p.id}),signal:AbortSignal.timeout(3500)});
-      if(response.ok){const data=await response.json();if(Array.isArray(data)&&data[0])p.supplier_branches=data[0];}
+      if(response.ok){const data=await response.json();if(Array.isArray(data)&&data[0])p.supplier_branches={...data[0],exact:true};}
     } catch { /* Leave stock confirmation in place if the feed is unavailable. */ }
     const extrasReady=withTimeout(VT.getProductExtras(p.id)).catch(()=>({documents:[],relations:[],failed:true}));
     const state=commerceState(VT,p,preview),identity=VT.productIdentity(p),official=safeLink(p.media?.officialUrl);
@@ -43,7 +44,7 @@ async function init() {
     const facts=profile.rows.length?profile.rows.slice(0,4):productKeyFacts(p);
     const stockChecked=Date.parse(p.price_checked_at);
     const fresh=Number.isFinite(stockChecked)&&stockChecked>=Date.now()-48*3600000;
-    const availability=outOfStock(p)?'Out of stock':fresh&&Number(p.stock_qty)>0?'Supplier stock reported. Confirm before payment.':'Stock awaiting confirmation';
+    const availability=stockText(p);
     const updated=Number.isFinite(stockChecked)?new Intl.DateTimeFormat('en-ZA',{dateStyle:'medium',timeZone:'Africa/Johannesburg'}).format(stockChecked):'Awaiting update';
     if(!fresh||!(Number(p.stock_qty)>0))state.canAdd=false;
     const section=(id,label,body)=>body?`<details id="${id}"><summary>${label}</summary><div class="product-section-content">${body}</div></details>`:'';
