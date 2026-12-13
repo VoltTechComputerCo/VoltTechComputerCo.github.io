@@ -14,6 +14,7 @@ Deno.serve(async(req:Request)=>{
   const cryptoKey=await crypto.subtle.importKey("raw",keyBytes,{name:"HMAC",hash:"SHA-256"},false,["sign"]);const buf=await crypto.subtle.sign("HMAC",cryptoKey,new TextEncoder().encode(signed));const expected=bytesToBase64(new Uint8Array(buf));
   const signatures=sig.split(" ").map(v=>v.split(",")).filter(p=>p.length===2&&p[0]==="v1").map(p=>p[1]);if(!signatures.some(s=>safeEqual(s,expected)))return new Response("Invalid signature",{status:403});
   const event=JSON.parse(raw),eventId=event?.id,eventType=event?.type,payload=event?.payload;if(!eventId||!eventType||!payload)return new Response("Invalid event",{status:400});
+  if ([event.mode, payload.mode].some(mode => mode != null && mode !== "live")) return new Response("Non-live payment ignored",{status:200});
   const checkoutId=payload?.metadata?.checkoutId||payload?.checkoutId||payload?.metadata?.checkout_id;if(!checkoutId)return new Response("ok",{status:200});
   const admin=createClient(url,service);
 

@@ -35,8 +35,8 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    const yocoKey = Deno.env.get("YOCO_LIVE_SECRET_KEY") || Deno.env.get("YOCO_TEST_SECRET_KEY");
-    if (!supabaseUrl || !anonKey || !serviceKey || !yocoKey) {
+    const yocoKey = Deno.env.get("YOCO_LIVE_SECRET_KEY")?.trim();
+    if (!supabaseUrl || !anonKey || !serviceKey || !yocoKey || !/^sk_live_.+/.test(yocoKey)) {
       return reply("Missing server configuration", 500, origin);
     }
 
@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
       .limit(1)
       .maybeSingle();
 
-    if (existing?.provider_checkout_id && existing?.metadata?.redirect_url) {
+    if (existing?.metadata?.checkout_mode === "live" && existing?.provider_checkout_id && existing?.metadata?.redirect_url) {
       return new Response(JSON.stringify({
         checkout_id: existing.provider_checkout_id,
         redirect_url: existing.metadata.redirect_url,
@@ -129,7 +129,7 @@ Deno.serve(async (req) => {
     try { checkout = JSON.parse(checkoutText); } catch { checkout = null; }
 
     if (!checkoutResponse.ok) return reply("Yoco checkout creation failed", 502, origin);
-    if (!checkout?.id || !checkout?.redirectUrl) return reply("Invalid Yoco checkout response", 502, origin);
+    if ((checkout?.mode != null && checkout.mode !== "live") || !checkout?.id || !checkout?.redirectUrl) return reply("Invalid Yoco checkout response", 502, origin);
 
     const { error: paymentError } = await admin.from("payments").insert({
       invoice_id: invoice.id,
@@ -139,7 +139,7 @@ Deno.serve(async (req) => {
       amount: invoice.total,
       currency: "ZAR",
       status: "pending",
-      metadata: { redirect_url: checkout.redirectUrl }
+      metadata: { checkout_mode: "live", redirect_url: checkout.redirectUrl }
     });
 
     if (paymentError) return reply("Could not record payment", 500, origin);

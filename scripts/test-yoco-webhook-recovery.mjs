@@ -144,3 +144,12 @@ function paymentEvent(id='event-1',type='payment.succeeded',amount=50000){
  assert.equal(db.request.payment_status,'unpaid');
  console.log('PASS amount mismatch and invalid signature rejected without confirming payment');
 }
+
+for (const scope of ['event','payload']) {
+ const {db,send}=fixture(),event=paymentEvent();
+ (scope==='event'?event:event.payload).mode='test';
+ assert.equal((await send(event)).status,200);
+ assert.equal(db.payment.status,'pending');
+ assert.equal(db.request.payment_status,'unpaid');
+}
+console.log('PASS signed test payments ignored');

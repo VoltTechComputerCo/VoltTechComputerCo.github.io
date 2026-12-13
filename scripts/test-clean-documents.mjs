@@ -19,7 +19,7 @@ const service=fs.readFileSync(new URL('../assets/js/services/customer-documents.
 if(!service.includes("customer_quote_action"))fail('quote action RPC missing');
 if(!service.includes("collectPersonalData"))fail('personal data service reuse missing');
 const controller=fs.readFileSync(new URL('../assets/js/pages/customer-document.js',import.meta.url),'utf8');
-if(controller.includes('create-yoco-checkout'))fail('test checkout exposed in clean document controller');
+for(const guard of ['direct_payment_enabled','create-yoco-checkout','paymentDestination(result.data?.redirect_url)','if(!url)throw'])if(!controller.includes(guard))fail('Missing live invoice check '+guard);
 if(controller.includes('send-document-email'))fail('missing email backend exposed in controller');
 if(!controller.includes('isAccountInspection'))fail('safe preview contract missing');
 const records=fs.readFileSync(new URL('../assets/js/pages/customer-records.js',import.meta.url),'utf8');
