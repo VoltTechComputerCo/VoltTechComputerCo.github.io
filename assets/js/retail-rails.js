@@ -1,3 +1,4 @@
+import {productTitle} from './components/product-copy.mjs';
 import { pickBundles, bundlePartReady } from './services/frostline.mjs';
 import { readPublicCatalogue } from './services/public-catalogue.js?v=20261112-arctic-cdn';
 import { bindImages, esc, imageMarkup, productUrl } from './components/catalogue-view.js?v=20261103-slugs1';
@@ -214,7 +215,7 @@ function showChristmasKits(anchor, products, generatedAt, preview = false) {
     '<p><a class="text-link" href="' + esc(customBundle) + '" target="_blank" rel="noopener noreferrer">Request a custom bundle ↗</a></p>' +
     '<div class="christmas-kit-grid">' + kits.map(({name, description, items}, index) =>
       '<article class="christmas-kit"><div class="christmas-kit-images">' + items.map(product =>
-        '<a href="' + esc(productUrl(product, false)) + '" title="' + esc(product.name) + '">' + imageMarkup(product) + '</a>').join('') +
+        '<a href="' + esc(productUrl(product, false)) + '" title="' + esc(productTitle(product)) + '">' + imageMarkup(product) + '</a>').join('') +
       '</div><div class="christmas-kit-copy"><h3>' + esc(name) + '</h3><p>' + esc(description) + '</p>' +
       (items.every(product => product.stock_qty > 0 && product.currency === 'ZAR' && Number(product.retail_price) > 0)
         ? '<p class="christmas-kit-total"><strong>' + esc(formatRand.format(items.reduce((sum, product) => sum + Number(product.retail_price), 0))) + '</strong> <span>Listed parts total</span></p>' : '') +
@@ -279,7 +280,7 @@ function showShowcase(anchor, products) {
   shelf.className = 'container home-retail-shelves';
   shelf.id = 'volttech-picks';
   const picks = productPicks(products, rotation).map(p =>
-    `<a class="rail-product" href="${esc(productUrl(p, false))}">${imageMarkup(p)}<span class="rail-product-copy"><small>${esc(p.brand)}</small><strong>${esc(p.name)}</strong><span>View product ↗</span></span></a>`);
+    `<a class="rail-product" href="${esc(productUrl(p, false))}">${imageMarkup(p)}<span class="rail-product-copy"><small>${esc(p.brand)}</small><strong>${esc(productTitle(p))}</strong><span>View product ↗</span></span></a>`);
   if (picks.length) {
     const selection = document.createElement('section');
     selection.className = 'retail-rail retail-rail-products';
@@ -304,7 +305,7 @@ function showArcticOffers(products, generatedAt) {
     const available = Number(product.stock_qty) > 0 && !/^out[-_]of[-_]stock$/i.test(product.stock_status || '');
     return `<a class="rail-product home-arctic-product" href="${esc(productUrl(product, false))}">
       ${imageMarkup(product)}
-      <span class="rail-product-copy"><strong>${esc(product.name)}</strong>
+      <span class="rail-product-copy"><strong>${esc(productTitle(product))}</strong>
         ${available ? `<span class="home-arctic-prices"><span>Was <s>${esc(money.format(Number(product.compare_at_price)))}</s></span><b>${esc(money.format(Number(product.retail_price)))}</b></span>` : '<span class="home-arctic-stock">Out of stock</span>'}
         <span class="home-arctic-card-link">View product <span aria-hidden="true">↗</span></span>
       </span></a>`;

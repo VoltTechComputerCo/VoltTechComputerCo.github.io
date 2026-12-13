@@ -1,4 +1,4 @@
-import { productProfile } from '../components/product-profile.mjs';
+import {productCopy,productIntro} from '../components/product-copy.mjs';
 import { loadSupplierSpecifications } from '../services/supplier-specifications.js';
 import { publicProductSlug } from './product-permalinks.js?v=20261103-slugs1';
 // Independent, read-only fallback. No Supabase SDK or customer account is required.
@@ -128,12 +128,13 @@ function connectSnapshotButtons(root, products) {
 }
 
 function card(product){
+ const copy=productCopy(product);
  const detail='product.html?slug='+encodeURIComponent(publicProductSlug(product));
  return `<article class="card catalogue-card">
- <a class="catalogue-image-link" style="position:relative" href="${esc(detail)}" aria-label="View details for ${esc(product.name)}">${outOfStock(product)?`<span style="position:absolute;top:10px;left:10px;z-index:4">${listedPrice(product)}</span>`:''}${imageMarkup(product)}</a>
+ <a class="catalogue-image-link" style="position:relative" href="${esc(detail)}" aria-label="View details for ${esc(copy.title)}">${outOfStock(product)?`<span style="position:absolute;top:10px;left:10px;z-index:4">${listedPrice(product)}</span>`:''}${imageMarkup(product)}</a>
  <div class="catalogue-card-body">
  <p class="eyebrow">${esc(product.brand||'VoltTech')} / ${esc(product.category_slug||product.type||'PC components')}</p>
- <h3><a href="${esc(detail)}">${esc(product.name)}</a></h3>
+ <h3><a href="${esc(detail)}">${esc(copy.title)}</a></h3>${productIntro(copy,true)}
  ${outOfStock(product)?'':listedPrice(product)}<p class="micro">${esc(availabilityCopy(product))}</p>
  <div class="actions">${addButton(product)}<a class="button button-secondary" href="${esc(detail)}">Details</a></div>
  </div></article>`;
@@ -223,35 +224,33 @@ export async function showEmergencyProduct(slug){
  if(host){
   host.hidden=false;host.dataset.mode='snapshot';
   const supplierSpecs = await loadSupplierSpecifications(product);
-  const allSpecs={...product.key_facts,...product.specs,...supplierSpecs};
-  const warranty=product.warranty_months!=null?product.warranty_months+' months':allSpecs.warranty||allSpecs.Warranty||'Confirm with your quote';
-  const overview=product.overview||product.highlights?.filter(Boolean).slice(0,4).join(' • ');
+  const copy=productCopy({...product,specs:{...product.specs,...supplierSpecs}});
   const checked=Date.parse(product.price_checked_at);
   const checkedDate=Number.isFinite(checked)?new Intl.DateTimeFormat('en-ZA',{dateStyle:'medium',timeZone:'Africa/Johannesburg'}).format(checked):'Awaiting update';
-  const profile=productProfile({...product,specs:allSpecs});
-  const specs = Object.entries({Brand:product.brand,SKU:product.identifiers?.sku,...Object.fromEntries(profile.rows),...Object.fromEntries(Object.entries(allSpecs).filter(([k])=>!['brand','warranty','productkind','usecase','sku'].includes(k.toLowerCase()))),Warranty:warranty,'Price checked':checkedDate,Delivery:'Confirm before payment',...(profile.missing.length?{'Details to confirm':profile.missing.join(' · ')}:{})}).filter(([,value]) =>
-    (typeof value === 'string' || typeof value === 'number'));
+  const specs=copy.entries.slice(5);
+  if(!copy.entries.some(([k])=>k==='Warranty'))specs.push(['Warranty','Confirm with your quote']);
+  specs.push(['Price checked',checkedDate],['Delivery','Confirm before payment']);
   host.innerHTML = `<div class="component-overview">
     <div class="component-showcase">${imageMarkup(product,true)}</div>
-    <header class="snapshot-product-heading"><p class="eyebrow">${esc(product.brand || 'VoltTech')}</p><div class="product-title-slot"></div>${outOfStock(product)?listedPrice(product):''}${overview?`<p class="component-description">${esc(overview)}</p>`:''}</header>
+    <header class="snapshot-product-heading"><p class="eyebrow">${esc(copy.type)}</p><div class="product-title-slot"></div>${outOfStock(product)?listedPrice(product):''}${productIntro(copy)}</header>
     <div class="component-summary snapshot-product-buy">${outOfStock(product)?'':listedPrice(product)}<p>${esc(availabilityCopy(product))}</p>
       <div class="actions">${addButton(product)}<a class="button button-secondary" href="store.html?cart=1">View cart →</a></div>
     </div>
-    ${specs.length ? `<details class="snapshot-product-specs" open><summary>Specifications</summary>
-      <dl class="component-specs">${specs.map(([key,value]) => `<div><dt>${esc(key.replace(/_/g,' '))}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></details>` : ''}
+    ${specs.length ? `<details class="snapshot-product-specs" open><summary>More specifications &amp; delivery</summary>
+      <ul style="padding-left:1.2rem;line-height:1.55">${specs.map(([key,value]) => `<li style="list-style:disc outside;margin:.5rem 0;overflow-wrap:anywhere"><strong>${esc(key)}</strong> · ${esc(value)}</li>`).join('')}</ul></details>` : ''}
   </div>`;
   const heading = document.querySelector('.component-heading');
   const title = document.getElementById('component-title');
   if (title) {
-   title.textContent = product.name;
+   title.textContent = copy.title;
    host.querySelector('.product-title-slot').append(title);
   }
   if (heading) heading.hidden = true;
   const crumb = document.querySelector('.commerce-crumbs [aria-current="page"]');
-  if (crumb) crumb.textContent = product.name;
+  if (crumb) crumb.textContent = copy.title;
   bindImages(host);
   connectSnapshotButtons(host, [product]);
  }
- document.title=product.name+' | VoltTech Computer Co.';
+ document.title=productCopy(product).title+' | VoltTech Computer Co.';
  monitorRecovery();
 }

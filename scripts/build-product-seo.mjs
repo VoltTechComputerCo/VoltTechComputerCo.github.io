@@ -1,3 +1,4 @@
+import {productCopy} from '../assets/js/components/product-copy.mjs';
 import fs from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
 import {productCanonicalUrl, publicProductSlug} from '../assets/js/services/product-permalinks.js';
@@ -31,7 +32,8 @@ for (const product of catalogue.settings.catalogue_enabled ? catalogue.products 
   if (product.status !== 'active' || product.visibility !== 'public' || product.is_demo !== false ||
       !product.sale_mode || product.sale_mode === 'hidden') continue;
   const slug = publicProductSlug(product);
-  const name = text(product.name);
+  const copy=productCopy(product);
+  const name = text(copy.title);
   if (!name || slug.length > 160 || !/^[a-z0-9]+(?:-+[a-z0-9]+)*$/.test(slug)) continue;
   const shard = shards[shardKey(slug)];
   if (shard[slug]) throw new Error('Duplicate product slug: ' + slug);
@@ -39,7 +41,7 @@ for (const product of catalogue.settings.catalogue_enabled ? catalogue.products 
   const model = text(product.model);
   const image = product.media_review_required ? '' : httpsImage(product.direct_image || product.primary_image);
   const mpn = text(product.identifiers?.mpn);
-  const specs = specFields.map(([key, label]) => [label, text(product.specs?.[key])]).filter(([, value]) => value).slice(0, 4);
+  const specs = copy.entries.slice(0,4);
   shard[slug] = {name, ...(brand && {brand}), ...(model && {model}), ...(image && {image}), ...(mpn && {mpn}), ...(specs.length && {specs})};
   urls.push(productCanonicalUrl(product));
 }
