@@ -77,13 +77,13 @@ const listedPrice=product=>outOfStock(product)?'<strong style="display:inline-bl
 function availabilityCopy(product){
  if(outOfStock(product))
   return 'Out of stock. Contact us for restock information.';
- if(product.stock_qty>0 && !outOfStock(product))
+ if(canAddSnapshot(product))
   return 'Available from supplier. Stock confirmed at checkout.';
  return 'Contact us for availability.';
 }
 
 function canAddSnapshot(product) {
-  return product.stock_qty > 0 && !outOfStock(product);
+  return product.stock_qty > 0 && !outOfStock(product) && Number(product.retail_price)>0 && Date.parse(product.price_checked_at)>=Date.now()-48*3600000;
 }
 
 function addButton(product) {
