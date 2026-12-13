@@ -42,7 +42,7 @@
   <link rel="stylesheet" href="assets/css/notifications.css?v=20261021">
   <script type="module" src="assets/js/site-shell.js?v=20261112-cart-drawer"></script>
 
-  <script type="module" src="assets/js/pages/account.js?v=20261021.3"></script>
+  <script type="module" src="assets/js/pages/account.js?v=20261213-switch"></script>
 <link rel="stylesheet" href="assets/css/site-theme.css?v=20261111-seasonal-motion">
 <script defer src="assets/js/theme.js?v=20261111-seasonal-motion"></script>
 <link rel="stylesheet" href="assets/css/retail-experience.css?v=20261021-menu-logo">
@@ -145,12 +145,13 @@
       </section>
 
       <section id="accountHub" class="account-hub" hidden>
+        <p id="signOutError" role="alert" hidden></p>
         <div class="account-welcome">
           <div class="account-identity">
             <img id="accountAvatar" class="account-avatar" alt="" width="56" height="56" hidden>
             <div><p class="eyebrow">MY VOLTTECH</p><h2 id="accountName">VoltTech customer</h2><p id="accountEmail" class="muted"></p></div>
           </div>
-          <div class="account-welcome-actions"><a class="button button-secondary" id="adminShortcut" href="admin.html" hidden>Admin</a><a class="button button-secondary" href="index.html">VoltTech home</a></div>
+          <div class="account-welcome-actions"><button class="button button-secondary" type="button" id="quickSignOut">Sign out</button><a class="button button-secondary" id="adminShortcut" href="admin.html" hidden>Admin</a><a class="button button-secondary" href="index.html">VoltTech home</a></div>
         </div>
 
         <nav class="account-tabs" aria-label="Account sections">

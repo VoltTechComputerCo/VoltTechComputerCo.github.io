@@ -12,6 +12,6 @@
     "supabase-config.js"
   ],
   "scripts": [
-    "assets/js/pages/account.js?v=20261007-customer-workflow"
+    "assets/js/pages/account.js?v=20261213-switch"
   ]
 }

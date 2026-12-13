@@ -270,13 +270,34 @@ function bindHubActions() {
   q('#cancelAddressEdit').addEventListener('click', () => resetAddressForm());
   q('#emailForm').addEventListener('submit', handleEmailChange);
   q('#passwordReset').addEventListener('click', sendPasswordReset);
-  q('#signOut').addEventListener('click', async () => {
-    await client.auth.signOut(); currentUser = null; show('#authGate'); authStatus('Signed out.', 'success');
-  });
+  for (const button of qa('#quickSignOut, #signOut')) button.addEventListener('click', signOutHere);
+}
+
+let signingOut = false;
+async function signOutHere() {
+  if (!client || signingOut) return;
+  signingOut = true;
+  const actions = qa('#quickSignOut, #signOut');
+  const warning = q('#signOutError');
+  warning.hidden = true;
+  for (const button of actions) { button.disabled = true; button.textContent = 'Signing out…'; }
+  try {
+    const { error } = await client.auth.signOut({ scope: 'local' });
+    if (error) throw error;
+    currentUser = null;
+    show('#authGate');
+    location.replace('/account');
+  } catch {
+    signingOut = false;
+    for (const button of actions) { button.disabled = false; button.textContent = 'Sign out'; }
+    warning.textContent = 'Could not sign out. Check your connection and try again.';
+    warning.hidden = false;
+    warning.scrollIntoView({ block: 'center' });
+  }
 }
 
 async function openHub(user) {
-  if (hubLoading) return;
+  if (hubLoading || signingOut) return;
   hubLoading = true;
   currentUser = user;
   show('#accountHub');
@@ -321,7 +342,7 @@ async function createAccount() {
 
 async function googleSignIn() {
   authStatus('Opening Google sign-in…');
-  const { error } = await client.auth.signInWithOAuth({ provider:'google', options:{ redirectTo:accountCallbackUrl(returnPath) } });
+  const { error } = await client.auth.signInWithOAuth({ provider:'google', options:{ redirectTo:accountCallbackUrl(returnPath), queryParams:{ prompt:'select_account' } } });
   if (error) authStatus(error.message, 'error');
 }
 
@@ -370,6 +391,7 @@ function renderInspection() {
   const preview = q('#accountPreview');
   preview.hidden = false;
   preview.innerHTML = '<strong>Read-only UI inspection.</strong> No Supabase session or customer data is loaded on this preview host.';
+  q('#quickSignOut').disabled = true; q('#signOut').disabled = true;
   show('#accountHub'); q('#accountHub').dataset.inspection = '1';
   q('#accountName').textContent = 'Account layout preview'; q('#accountEmail').textContent = 'No customer session loaded';
   ['#countQuotes','#countInvoices','#countBuilds','#countOrders','#countJobs'].forEach(selector => q(selector).textContent = '—');
@@ -386,7 +408,7 @@ async function initProduction() {
   client.auth.onAuthStateChange((event, session) => {
     if (event === 'PASSWORD_RECOVERY') { recoveryMode = true; show('#recoveryGate'); return; }
     if (!recoveryMode && event === 'SIGNED_IN' && session?.user) { if (returnPath) setTimeout(()=>continueAfterAuth(returnPath),0); else setTimeout(()=>openHub(session.user),0); }
-    if (event === 'SIGNED_OUT') show('#authGate');
+    if (event === 'SIGNED_OUT') { const wasSignedIn = !!currentUser; currentUser = null; show('#authGate'); if (wasSignedIn && !signingOut) location.replace('/account'); }
   });
   const { data:{ session } } = await client.auth.getSession();
   if (session?.user && !recoveryMode) { if (!continueAfterAuth(returnPath)) await openHub(session.user); }
