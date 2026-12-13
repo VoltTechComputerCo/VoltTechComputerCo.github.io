@@ -1,3 +1,4 @@
+import { productProfile } from '../components/product-profile.mjs';
 import { loadSupplierSpecifications } from '../services/supplier-specifications.js';
 import { publicProductSlug } from './product-permalinks.js?v=20261103-slugs1';
 // Independent, read-only fallback. No Supabase SDK or customer account is required.
@@ -72,7 +73,7 @@ function monitorRecovery(){
 const outOfStock=product=>String(product.stock_status || '').replaceAll('_','-').toLowerCase()==='out-of-stock' || product.stock_qty===0;
 
 const zar=new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'});
-const listedPrice=product=>product.retail_price===null?'':`<p class="catalogue-price"><strong>${esc(zar.format(product.retail_price))}</strong> <span class="listed-price-label">Listed price</span></p>`;
+const listedPrice=product=>outOfStock(product)?'<strong style="display:inline-block;background:#a00822;color:white;padding:6px 12px;border-radius:6px">OUT OF STOCK</strong>':product.retail_price===null?'':`<p class="catalogue-price"><strong>${esc(zar.format(product.retail_price))}</strong> <span class="listed-price-label">Listed price</span></p>`;
 function availabilityCopy(product){
  if(outOfStock(product))
   return 'Out of stock. Contact us for restock information.';
@@ -222,7 +223,9 @@ export async function showEmergencyProduct(slug){
  if(host){
   host.hidden=false;host.dataset.mode='snapshot';
   const supplierSpecs = await loadSupplierSpecifications(product);
-  const specs = Object.entries({...product.specs, ...supplierSpecs}).filter(([,value]) =>
+  const allSpecs={...product.specs,...supplierSpecs};
+  const profile=productProfile({...product,specs:allSpecs});
+  const specs = Object.entries({Brand:product.brand,SKU:product.identifiers?.sku,...Object.fromEntries(profile.rows),...allSpecs,Warranty:allSpecs.warranty||'Confirm with your quote',Delivery:'Confirm before payment',...(profile.missing.length?{'Details to confirm':profile.missing.join(' · ')}:{})}).filter(([,value]) =>
     (typeof value === 'string' || typeof value === 'number'));
   host.innerHTML = `<div class="component-overview">
     <div class="component-showcase">${imageMarkup(product,true)}</div>

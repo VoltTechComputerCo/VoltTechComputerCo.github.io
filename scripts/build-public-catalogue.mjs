@@ -1,3 +1,4 @@
+import { productProfile } from '../assets/js/components/product-profile.mjs';
 // Anonymous catalogue export: never use a service key or copy private supplier/account data.
 import fs from 'node:fs/promises';
 import {gzipSync} from 'node:zlib';
@@ -48,3 +49,12 @@ await fs.writeFile('assets/data/catalogue.json.gz',gzipSync(JSON.stringify(paylo
 console.log(`Exported ${payload.products.length} public products; ${Buffer.byteLength(JSON.stringify(payload))} bytes`);
 
 console.log('LunaTech listings in snapshot:',publicRows.filter(row=>row.id.startsWith('lunatech-')).length);
+
+const profiles=publicRows.map(p=>productProfile(p));
+for(const [label,total] of Object.entries({
+  'Missing product image':publicRows.filter(p=>!p.primary_image&&!p.direct_image).length,
+  'Unconfirmed supplier stock':publicRows.filter(p=>p.stock_qty==null).length,
+  'No key specs in listing snapshot':profiles.filter(p=>!p.rows.length).length,
+  'No matching category profile':profiles.filter(p=>p.kind==='other').length,
+  'Missing SKU':publicRows.filter(p=>!p.identifiers?.sku).length
+})) if(total)console.warn('::warning::'+label+' — '+total+' of '+publicRows.length);
