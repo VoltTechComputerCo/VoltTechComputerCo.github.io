@@ -1,4 +1,4 @@
-import {productCopy,productIntro} from './product-copy.mjs';
+import {productCopy,productIntro,productTitle} from './product-copy.mjs';
 import { publicProductSlug } from '../services/product-permalinks.js?v=20261103-slugs1';
 import { productImageUrl } from '../services/product-images.js?v=20261021.3';
 import { briefDescription } from './product-summary.js?v=20261021.3';
@@ -17,7 +17,7 @@ function imageSources(p) {
 export function imagePlaceholder(){return `<span class="product-image-placeholder"><img src="${new URL('../../brand/volttech-logo.webp',import.meta.url).href}" alt="VoltTech Computer Co." width="360" height="210"><span>Product image not available</span></span>`;}
 export function imageMarkup(p, large = false, eager = false) {
   const { src, fallback } = imageSources(p);
-  return `<figure class="catalogue-media ${large ? 'catalogue-media-large' : ''}">${src ? `<img data-product-image src="${esc(productImageUrl(src,large?800:480))}" data-fallback="${esc(productImageUrl(src,large?800:480)!==src?src:fallback)}" width="480" height="480" alt="${esc(p.name)} product image" loading="${large || eager ? 'eager' : 'lazy'}" fetchpriority="${large ? 'high' : 'auto'}" decoding="async" referrerpolicy="no-referrer">` : ''}<figcaption ${src?'hidden':''}>${imagePlaceholder()}</figcaption></figure>`;
+  return `<figure class="catalogue-media ${large ? 'catalogue-media-large' : ''}">${src ? `<img data-product-image src="${esc(productImageUrl(src,large?800:480))}" data-fallback="${esc(productImageUrl(src,large?800:480)!==src?src:fallback)}" width="480" height="480" alt="${esc(productTitle(p))} product image" loading="${large || eager ? 'eager' : 'lazy'}" fetchpriority="${large ? 'high' : 'auto'}" decoding="async" referrerpolicy="no-referrer">` : ''}<figcaption ${src?'hidden':''}>${imagePlaceholder()}</figcaption></figure>`;
 }
 export function bindImages(root) {
   root.querySelectorAll('.catalogue-media img[data-product-image]').forEach(img => img.addEventListener('error', () => {

@@ -43,6 +43,7 @@ export function productTitle(p){
  if(c==='cooler'&&/^ASUS TUF GAMING$/i.test(title))title=title+' '+(/LCD/i.test(name)?'LCD ':'')+'AIO';
  title=tidy(title.split(/[|:]|\s+\d\d\/\d\d\/20\d\d|\s+U[579]-\d{3}/)[0]);
  if(/^\w+ \d in \d$/i.test(title)&&code)title+=' '+code;
+ title=title.replace(/^REDRAGON\b/,'Redragon').replace(/^Redragon SURARA$/,'Redragon Surara').replace(/ Full Motion Monitor Arm$/i,'');
  if(!title||!title.includes(' ')||title.length>48||title.split(' ').length>8||title.toLowerCase()===b.toLowerCase()||/^(compact ambidextrous|this |designed |high quality|enjoy |get |the perfect )/i.test(title)){
   const prefix=b&&b.length<22?b:'';
   const model=code&&code.length<=30&&!/^\d{10,}$/.test(code)?code:'';
@@ -106,6 +107,13 @@ export function productCopy(p){
  function add(k,v){
   if(typeof v!=='string'&&typeof v!=='number')return;
   v=clean(v);k=clean(k).replace(/_/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2');
+  const raw=k.toLowerCase().replace(/\W/g,'');
+  const alias={cpucores:'Cores',cpuseries:'CPU series',cpuspeed:'Clock',corecount:'Cores',frontio:'Front I/O',maxdpi:'Maximum DPI',dimmslots:'DIMM slots',modelnumber:'Model number',vesacompatible:'VESA mount',maxweight:'Maximum weight',fitscreensizes:'Screen sizes',powersupply:'Power supply',memoryspeed:'Memory speed',refreshratehz:'Refresh rate',screentype:'Panel type',screensize:'Display size'};
+  k=alias[raw]||k.replace(/([a-z])-(?=[a-z])/gi,'$1 ').replace(/\b(cpu|gpu|usb|dpi|vram|rgb|ram|psu|ssd|hdd|hdmi|dimm|vesa|rpm|tdp|pwm)\b/gi,m=>m.toUpperCase());
+  if(k==='Cores')v=v.replace(/^(\d+)[- ]cores?$/i,'$1');
+  if(k==='Switch type'&&/^[A-Z]+$/.test(v))v=v[0]+v.slice(1).toLowerCase();
+  if(k==='Switches'&&seen.has('switchtype')&&v.length<85){points.set('Switch type',v);return}
+  if(raw==='colour'&&kind==='cpu')return;
   const id=k.toLowerCase().replace(/\W/g,'');
   if(!v||!k||k.length>42||v.length>145||/https?:|@|[<>]/i.test(k+v)||/^(unknown|undefined|null|n\/a)$/i.test(v)||seen.has(id)||[...points.values()].includes(v)||/^(brand|ean|sku|usecase|productkind|supplier|cost|markup|model|mpn|warranty|gtin|description|pricing|supplierid|retailprice)$/i.test(id))return;
   seen.add(id);points.set(k.charAt(0).toUpperCase()+k.slice(1),v);
