@@ -17,7 +17,7 @@ async function read(table,params,count=false){
   }catch(error){if(attempt===2)throw error;}
  }
 }
-const params={select:fields,status:'eq.active',visibility:'eq.public',sale_mode:'neq.hidden',is_demo:'eq.false',order:'sort_priority.desc,featured.desc,name,id',limit:1000};
+const params={select:fields+',short_description,warranty_months',status:'eq.active',visibility:'eq.public',sale_mode:'neq.hidden',is_demo:'eq.false',order:'sort_priority.desc,featured.desc,name,id',limit:1000};
 const [settings,categories,first]=await Promise.all([
  read('store_settings',{id:'eq.store',select:'catalogue_enabled,builder_enabled,direct_payment_enabled'}),
  read('store_categories',{select:'*',is_active:'eq.true',order:'sort_order'}),
@@ -34,6 +34,18 @@ const branches=new Map(branchRows.data.map(row=>[row.product_id,row]));
 for(const row of rows){const branch=branches.get(row.id);if(branch)row.supplier_branches=branch;}
 // Cached supplier quantities expire even if no scheduled import succeeded.
 for(const p of rows){
+ const description=String(p.short_description||'').replace(/<[^>]*>|\[embed\][\s\S]*?\[\/embed\]/gi,' ').replace(/&amp;/g,'&').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
+ delete p.short_description;
+ // Only export bounded customer-facing copy and labelled facts, never wholesale terms.
+ if(description&&!/(?:dealer|markup|supplier|wholesale|cost price|price ex|excl\.? vat|syntech|tarsus|esquire|lunatech|@|https?:|\bZAR\b|\bR\s*\d{2,}\.\d\d)/i.test(description)){
+   const intro=description.split(/(?:SPECIFICATIONS|WHAT.S IN THE BOX|FEATURES)\s*:/i)[0].trim();
+   if(intro.length>25&&intro.toLowerCase()!==p.name.toLowerCase())p.overview=intro.length<=420?intro:intro.slice(0,415).replace(/\s+\S*$/,'')+'…';
+   const profile=productProfile({...p,short_description:description});
+   p.key_facts=Object.fromEntries(profile.rows);
+   const warranty=description.match(/\b(?:no|limited lifetime|lifetime|\d+[- ]+(?:months?|years?))\s+warranty\b/i)?.[0];
+   if(warranty&&!p.specs?.warranty)p.specs={...p.specs,warranty};
+ }
+
  if(!(Date.parse(p.price_checked_at)>=Date.now()-48*3600000)){
   p.stock_qty=null;p.stock_status='unknown';p.stock_connected=false;
   delete p.supplier_branches;

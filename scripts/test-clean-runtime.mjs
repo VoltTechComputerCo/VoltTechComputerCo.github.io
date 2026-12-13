@@ -60,16 +60,20 @@ const doc = { activeElement: null, addEventListener: (_, fn) => { doc.keydown = 
 function element() {
   return { hidden: false, attributes: {}, listeners: {}, setAttribute(k, v) { this.attributes[k] = v; }, addEventListener(k, fn) { this.listeners[k] = fn; }, focus() { doc.activeElement = this; } };
 }
+doc.createElement = element;
+doc.body = { append(node) { doc.backdrop = node; }, classList: { toggle() {} } };
 const toggle = element(), nav = element(), link = element();
+nav.classList = { toggle() {} };
 nav.contains = el => el === link;
 nav.querySelector = () => link;
 doc.querySelector = selector => selector === '[data-menu-toggle]' ? toggle : nav;
-vm.runInNewContext(source('assets/js/navigation.js').replace('export function', 'function') + '\nenhanceNavigation(document);', { document: doc, window: { matchMedia: () => media } });
+vm.runInNewContext(source('assets/js/navigation.js').replace('export function', 'function') + '\nenhanceNavigation(document);', { document: doc, requestAnimationFrame: fn => fn(), window: { matchMedia: () => media } });
 assert.equal(nav.hidden, true);
 assert.equal(toggle.hidden, false);
 toggle.listeners.click();
 assert.equal(nav.hidden, false);
 assert.equal(toggle.attributes['aria-expanded'], 'true');
+assert.equal(doc.backdrop.hidden,false);
 doc.keydown({ key: 'Escape' });
 assert.equal(nav.hidden, true);
 assert.equal(doc.activeElement, toggle);
@@ -90,7 +94,7 @@ const integrationContext = {
   window: new Proxy({}, { get() { throw new Error('Preview accessed production services'); } }),
   localStorage: new Proxy({}, { get() { throw new Error('Preview accessed authentication storage'); } })
 };
-const integrationSource = (source('assets/js/services/site-config.js') + '\n' + source('assets/js/services/home-integrations.js').replace(/import \{[^}]+\} from '.\/site-config.js';/, ''))
+const integrationSource = (source('assets/js/services/site-config.js') + '\n' + source('assets/js/services/home-integrations.js').replace(/import \{[^}]+\} from '.\/site-config.js[^']*';/, ''))
   .replaceAll('export ', '')
   .replaceAll('import.meta.url', JSON.stringify('https://example.test/assets/js/services/home-integrations.js'));
 vm.runInNewContext(integrationSource + '\nthis.contracts = {normaliseLaunchSettings, readLaunchSettings, cartQuantity, freshLiveCreators, connectCart, connectAccount, connectProductionServices};', integrationContext);

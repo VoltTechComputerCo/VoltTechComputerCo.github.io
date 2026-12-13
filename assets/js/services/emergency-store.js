@@ -130,11 +130,11 @@ function connectSnapshotButtons(root, products) {
 function card(product){
  const detail='product.html?slug='+encodeURIComponent(publicProductSlug(product));
  return `<article class="card catalogue-card">
- <a class="catalogue-image-link" href="${esc(detail)}" aria-label="View details for ${esc(product.name)}">${imageMarkup(product)}</a>
+ <a class="catalogue-image-link" style="position:relative" href="${esc(detail)}" aria-label="View details for ${esc(product.name)}">${outOfStock(product)?`<span style="position:absolute;top:10px;left:10px;z-index:4">${listedPrice(product)}</span>`:''}${imageMarkup(product)}</a>
  <div class="catalogue-card-body">
  <p class="eyebrow">${esc(product.brand||'VoltTech')} / ${esc(product.category_slug||product.type||'PC components')}</p>
  <h3><a href="${esc(detail)}">${esc(product.name)}</a></h3>
- ${listedPrice(product)}<p class="micro">${esc(availabilityCopy(product))}</p>
+ ${outOfStock(product)?'':listedPrice(product)}<p class="micro">${esc(availabilityCopy(product))}</p>
  <div class="actions">${addButton(product)}<a class="button button-secondary" href="${esc(detail)}">Details</a></div>
  </div></article>`;
 }
@@ -223,14 +223,18 @@ export async function showEmergencyProduct(slug){
  if(host){
   host.hidden=false;host.dataset.mode='snapshot';
   const supplierSpecs = await loadSupplierSpecifications(product);
-  const allSpecs={...product.specs,...supplierSpecs};
+  const allSpecs={...product.key_facts,...product.specs,...supplierSpecs};
+  const warranty=product.warranty_months!=null?product.warranty_months+' months':allSpecs.warranty||allSpecs.Warranty||'Confirm with your quote';
+  const overview=product.overview||product.highlights?.filter(Boolean).slice(0,4).join(' • ');
+  const checked=Date.parse(product.price_checked_at);
+  const checkedDate=Number.isFinite(checked)?new Intl.DateTimeFormat('en-ZA',{dateStyle:'medium',timeZone:'Africa/Johannesburg'}).format(checked):'Awaiting update';
   const profile=productProfile({...product,specs:allSpecs});
-  const specs = Object.entries({Brand:product.brand,SKU:product.identifiers?.sku,...Object.fromEntries(profile.rows),...allSpecs,Warranty:allSpecs.warranty||'Confirm with your quote',Delivery:'Confirm before payment',...(profile.missing.length?{'Details to confirm':profile.missing.join(' · ')}:{})}).filter(([,value]) =>
+  const specs = Object.entries({Brand:product.brand,SKU:product.identifiers?.sku,...Object.fromEntries(profile.rows),...Object.fromEntries(Object.entries(allSpecs).filter(([k])=>!['brand','warranty','productkind','usecase','sku'].includes(k.toLowerCase()))),Warranty:warranty,'Price checked':checkedDate,Delivery:'Confirm before payment',...(profile.missing.length?{'Details to confirm':profile.missing.join(' · ')}:{})}).filter(([,value]) =>
     (typeof value === 'string' || typeof value === 'number'));
   host.innerHTML = `<div class="component-overview">
     <div class="component-showcase">${imageMarkup(product,true)}</div>
-    <header class="snapshot-product-heading"><p class="eyebrow">${esc(product.brand || 'VoltTech')}</p><div class="product-title-slot"></div></header>
-    <div class="component-summary snapshot-product-buy">${listedPrice(product)}<p>${esc(availabilityCopy(product))}</p>
+    <header class="snapshot-product-heading"><p class="eyebrow">${esc(product.brand || 'VoltTech')}</p><div class="product-title-slot"></div>${outOfStock(product)?listedPrice(product):''}${overview?`<p class="component-description">${esc(overview)}</p>`:''}</header>
+    <div class="component-summary snapshot-product-buy">${outOfStock(product)?'':listedPrice(product)}<p>${esc(availabilityCopy(product))}</p>
       <div class="actions">${addButton(product)}<a class="button button-secondary" href="store.html?cart=1">View cart →</a></div>
     </div>
     ${specs.length ? `<details class="snapshot-product-specs" open><summary>Specifications</summary>
