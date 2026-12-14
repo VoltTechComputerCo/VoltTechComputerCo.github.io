@@ -8,7 +8,7 @@ import { productGallery, bindProductGallery } from '../components/product-galler
 import { openCatalogue, showGate, publicProducts, withTimeout, addItem } from '../services/catalogue.js?v=20261107-static1';
 import { outOfStock, esc, safeLink, imageMarkup, bindImages, commerceState, priceMarkup, dataRows, productUrl } from '../components/catalogue-view.js?v=20261213-stock';
 import { connectCatalogueCart } from '../services/catalogue-cart.js?v=20261102-gpu3';
-import { showEmergencyProduct, monitorStoreConnection } from '../services/emergency-store.js?v=20261213-branches';
+import { showEmergencyProduct, monitorStoreConnection } from '../services/emergency-store.js?v=20261214-shop';
 import { normalizeProductAddress } from '../services/product-permalinks.js?v=20261103-slugs1';
 const host = document.getElementById('product-detail'), title = document.getElementById('component-title');
 async function init() {
@@ -26,11 +26,13 @@ async function init() {
     const extrasReady=withTimeout(VT.getProductExtras(p.id)).catch(()=>({documents:[],relations:[],failed:true}));
     const state=commerceState(VT,p,preview),identity=VT.productIdentity(p),official=safeLink(p.media?.officialUrl);
     document.getElementById('store-gate').hidden = true;
-    const heading=productCopy(p); title.textContent = heading.title; const crumb=document.querySelector('.commerce-crumbs [aria-current="page"]'); if(crumb)crumb.textContent=heading.title; document.title = `${heading.title} | VoltTech Computer Co.`;
+    const heading=productCopy(p); title.textContent = heading.title; const crumb=document.querySelector('.commerce-crumbs [aria-current="page"]'); if(crumb)crumb.textContent=heading.title; if (!document.querySelector('[data-vt-product-seo]')) {
+    document.title = `${heading.title} | VoltTech Computer Co.`;
     const desc = heading.description;
     document.querySelector('meta[name="description"]').content = desc;
     document.querySelector('meta[property="og:title"]').content = document.title;
     document.querySelector('meta[property="og:description"]').content = desc;
+    }
     document.getElementById('component-label').textContent = `${p.brand} / ${VT.categoryLabel(p.type)}`;
     normalizeProductAddress(p);
     host.hidden = false;
