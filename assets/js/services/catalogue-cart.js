@@ -1,6 +1,13 @@
 import { esc, commerceState, imageMarkup, bindImages } from '../components/catalogue-view.js?v=20261021.3';
 import { withTimeout, publicProducts, notify } from './catalogue.js?v=20261102-gpu3';
 import { readLaunchSettings } from './home-integrations.js?v=20261102-failover1';
+export function cartQuantityLimit(product){
+  if(!product)return 0;
+  if(product.stock_qty==null)return 25;
+  const stock=Number(product.stock_qty);
+  return Number.isInteger(stock)&&stock>0?Math.min(25,stock):0;
+}
+
 export function connectCatalogueCart(VT, products, preview, { allowEnquiryFallback = true, elements, bindLinks = true } = {}) {
   const {dialog, host, checkout} = elements || {dialog: document.getElementById('catalogue-cart'), host: document.getElementById('cart-items'), checkout: document.getElementById('cart-checkout')};
   const map = new Map(products.map(p => [p.id,p]));
@@ -14,14 +21,41 @@ export function connectCatalogueCart(VT, products, preview, { allowEnquiryFallba
     const missing = cart.filter(i => !map.has(i.productId)).map(i => i.productId);
     if (missing.length) { try { publicProducts(await withTimeout(VT.getProductsByIds(missing)),preview).forEach(p => map.set(p.id,p)); } catch { /* Unknown rows remain visible and removable. */ } }
     if (current !== version) return;
-    allowed = !preview && cart.every(i => map.has(i.productId) && commerceState(VT,map.get(i.productId),preview).canAdd);
-    host.innerHTML = cart.map(i => { const p = map.get(i.productId); return `<article class="catalogue-cart-row">${p ? imageMarkup(p) : ''}<div><h3>${esc(p?.name || 'Component no longer available')}</h3><p>${esc(p ? commerceState(VT,p,preview).price+' · '+commerceState(VT,p,preview).stock : 'Remove this item before continuing.')}</p><div class="cart-quantity"><button class="button button-secondary" data-qty="${esc(i.productId)}" data-value="${Number(i.quantity)-1}" aria-label="Decrease ${esc(p?.name || 'item')} quantity" type="button">−</button><span>${Number(i.quantity)}</span><button class="button button-secondary" data-qty="${esc(i.productId)}" data-value="${Number(i.quantity)+1}" aria-label="Increase ${esc(p?.name || 'item')} quantity" type="button" ${i.quantity >= 25 || !p ? 'disabled' : ''}>+</button><button class="button button-secondary" data-qty="${esc(i.productId)}" data-value="0" type="button">Remove</button></div></div></article>`; }).join('');
-    const subtotal=cart.reduce((sum,i)=>sum+Number(map.get(i.productId)?.retail_price||0)*Number(i.quantity),0);host.insertAdjacentHTML('beforeend',`<div class="amount-row amount-total"><span>Estimated items total</span><strong>${new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'}).format(subtotal)}</strong></div><p class="micro">Delivery is confirmed with your quote. Accept the final total to pay.</p>`);
-    if (!allowed) host.insertAdjacentHTML('beforeend','<p class="notice">Checkout is unavailable for preview or unavailable items. Remove unavailable items or ask VoltTech for help.</p>');
+    allowed = !preview && cart.length<=30 && cart.every(item=>{
+      const p=map.get(item.productId);
+      return p && Number.isInteger(item.quantity) && item.quantity>0 &&
+        item.quantity<=cartQuantityLimit(p) && commerceState(VT,p,preview).canAdd;
+    });
+    host.innerHTML = cart.map(item=>{
+      const p=map.get(item.productId),limit=cartQuantityLimit(p);
+      const state=p&&commerceState(VT,p,preview);
+      const id=esc(item.productId),name=esc(p?.name||'item'),quantity=Number(item.quantity);
+      const warning=p&&quantity>limit ? (limit
+        ? 'Reduce this quantity to '+limit+' or fewer to continue.'
+        : 'This item is unavailable. Remove it to continue.') : '';
+      return `<article class="catalogue-cart-row">${p?imageMarkup(p):''}<div>
+        <h3>${esc(p?.name||'Component no longer available')}</h3>
+        <p>${esc(state?state.price+' · '+state.stock:'Remove this item before continuing.')}</p>
+        ${warning?'<p class="vt-stock-warning" role="status">'+warning+'</p>':''}
+        <div class="cart-quantity">
+          <button class="button button-secondary" data-qty="${id}" data-value="${quantity-1}" aria-label="Decrease ${name} quantity" type="button">−</button>
+          <span>${quantity}</span>
+          <button class="button button-secondary" data-qty="${id}" data-value="${quantity+1}" aria-label="Increase ${name} quantity" type="button" ${!state?.canAdd||quantity>=limit?'disabled':''}>+</button>
+          <button class="button button-secondary" data-qty="${id}" data-value="0" aria-label="Remove ${name}" type="button">Remove</button>
+        </div></div></article>`;
+    }).join('');
+    if(allowed){
+      const subtotal=cart.reduce((sum,i)=>sum+Number(map.get(i.productId)?.retail_price||0)*Number(i.quantity),0);
+      host.insertAdjacentHTML('beforeend',`<div class="amount-row amount-total"><span>Estimated items total</span><strong>${new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'}).format(subtotal)}</strong></div><p class="micro">Delivery is confirmed with your quote. Accept the final total to pay.</p>`);
+    }else{
+      const message=preview?'Preview items cannot be ordered.':'Check quantities or remove unavailable items before checkout.';
+      host.insertAdjacentHTML('beforeend','<p class="notice">'+message+'</p>');
+    }
     checkout.hidden = !allowed; bindImages(host);
     if (focusKey) {
       const replacement = [...host.querySelectorAll('[data-qty]')].find(b => b.dataset.qty === focusKey && (b.getAttribute('aria-label') || b.textContent) === focusLabel);
-      (replacement || dialog.querySelector('[data-dialog-close]')).focus();
+      const rowControl=[...host.querySelectorAll('[data-qty]')].find(b=>b.dataset.qty===focusKey&&!b.disabled);
+      (replacement&&!replacement.disabled?replacement:rowControl||dialog.querySelector('[data-dialog-close]')).focus();
     }
     host.querySelectorAll('[data-qty]').forEach(b => b.addEventListener('click', () => { try { VT.setCartQty(b.dataset.qty, Number(b.dataset.value)); } catch { notify('Your browser could not update the cart.'); } }));
   }
@@ -39,6 +73,7 @@ export function connectCatalogueCart(VT, products, preview, { allowEnquiryFallba
     checkout.textContent='CHECKING CHECKOUT AVAILABILITY…';
     try {
       const settings=await readLaunchSettings(window.VOLTTECH_SUPABASE,fetch,3500);
+      if (!allowed) return;
       if (settings?.catalogue_enabled === true) {
         VT.analytics('begin_checkout', { items:VT.readCart().map(i=>({item_id:i.productId,quantity:i.quantity})) });
         location.assign(checkout.href); return;

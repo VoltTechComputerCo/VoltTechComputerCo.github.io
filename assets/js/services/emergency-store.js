@@ -1,3 +1,5 @@
+import { FILTER_KEYS, facetDefinitions, facetOptions, formatFacetValue, categoryMatch } from '../components/store-filter-menu.js?v=20261211-furniture-split';
+import { localSearch } from './product-search.js?v=20261214-shop';
 import {stockText} from './stock-text.mjs';
 import {productCopy,productIntro} from '../components/product-copy.mjs';
 import { loadSupplierSpecifications } from '../services/supplier-specifications.js';
@@ -33,7 +35,7 @@ function snapshotGate(available, title, description) {
  gate.querySelector('[data-gate-copy]').textContent = description;
 }
 
-async function snapshotProducts(){
+export async function snapshotProducts(){
  const snapshot=await readPublicCatalogue(fetch,true);
  if(!snapshot||snapshot.settings?.catalogue_enabled===false)return [];
  return snapshot.products.filter(publicProduct).map(product=>{
@@ -147,29 +149,42 @@ export async function showEmergencyStore(state){
  const hero=document.getElementById('store-hero-copy');
  if(hero)hero.textContent='Shop PC parts and gaming gear. You can check out as a guest or sign in to your account.';
  if(!products.length||!catalogue||!grid){if(catalogue)catalogue.hidden=true;monitorRecovery();return;}
+ if(location.hash==='#catalogue')state.browseCategories=false;
  const catalogueWrap = catalogue.closest('.store-catalogue-wrap');
  if (catalogueWrap) catalogueWrap.hidden = state.browseCategories;
  catalogue.hidden=state.browseCategories;catalogue.dataset.source='offline-snapshot';catalogue.dataset.mode='snapshot';
  document.getElementById('catalogue-preview')?.setAttribute('hidden','');
- document.querySelector('.smart-filter-shell')?.setAttribute('hidden','');
- const filterChips=document.getElementById('active-filter-chips');
- if (filterChips) {
-  const brand = state.filters?.brand;
-  filterChips.hidden = !brand;
-  if (brand) {
-   const clearUrl = new URL(location.href);
-   clearUrl.searchParams.delete('brand');
-   clearUrl.searchParams.delete('page');
-   clearUrl.hash = 'catalogue';
-   const chip = document.createElement('a');
-   chip.className = 'text-link';
-   chip.href = clearUrl.href;
-   chip.textContent = brand + ' ×';
-   chip.setAttribute('aria-label', 'Clear ' + brand + ' brand filter');
-   filterChips.replaceChildren(chip);
+ const shell=document.querySelector('.smart-filter-shell');
+ const fields=document.getElementById('catalogue-smart-filters');
+ const chips=document.getElementById('active-filter-chips');
+ const heading=document.getElementById('category-name');
+ const categoryLinks=[...document.querySelectorAll('[data-category-link]')];
+ const departmentCards=[...document.querySelectorAll('.department-card[data-category]')];
+ const supported=new Map();
+ function hasProducts(key){
+  if(!supported.has(key))supported.set(key,products.some(p=>categoryMatch(p,key)));
+  return supported.get(key);
+ }
+ for(const link of [...categoryLinks,...departmentCards]){
+  const key=link.dataset.categoryLink||link.dataset.category;
+  if(!hasProducts(key))link.hidden=true;
+ }
+ for(const group of document.querySelectorAll('.department-group')){
+  if(group.querySelector('.department-card:not([hidden])'))continue;
+  group.hidden=true;
+  group.style.display='none';
+  for(const link of document.querySelectorAll('[data-department-group]')){
+   if(link.dataset.departmentGroup===group.id)link.hidden=true;
   }
  }
- const searchInput=search;searchInput.value=state.search||'';
+ if(shell){
+  shell.hidden=false;
+  const mobile=matchMedia('(max-width:700px)');
+  shell.open=!mobile.matches;
+  mobile.addEventListener('change',()=>{shell.open=!mobile.matches;});
+ }
+ const searchInput=search;
+ searchInput.value=state.search||'';
  sort.value=state.sort;
  const pager=document.createElement('nav');
  pager.className='catalogue-page-controls';
@@ -181,32 +196,118 @@ export async function showEmergencyStore(state){
   });
  });
  grid.after(pager);
- let limit=24;
- const render=()=>{
-  const matches=filterProducts(products,{...state,sort:state.sort,search:state.search||''});
+ const limit=24;
+ function updateAddress(){
+  const url=new URL(location.href);
+  for(const key of ['category','q','sort','page','pageSize',...FILTER_KEYS])url.searchParams.delete(key);
+  if(state.category!=='all')url.searchParams.set('category',state.category);
+  if(state.search)url.searchParams.set('q',state.search);
+  if(state.sort!=='featured')url.searchParams.set('sort',state.sort);
+  if(state.page>1)url.searchParams.set('page',state.page);
+  for(const [key,value] of Object.entries(state.filters))if(value)url.searchParams.set(key,value);
+  url.hash='catalogue';
+  if(url.href!==location.href)history.replaceState(history.state,'',url);
+ }
+ function drawFilters(pool){
+  if(!fields||!chips)return;
+  const active=document.activeElement?.dataset.filterKey;
+  const definitions=facetDefinitions(state.category);
+  const labels=new Map(definitions.map(d=>[d.key,d.label]));
+  fields.replaceChildren();
+  for(const {key,label} of definitions){
+   const options=facetOptions(pool,state.category,key,state.filters);
+   const value=state.filters[key]||'';
+   if(!value&&!options.length)continue;
+   const field=document.createElement('label'),caption=document.createElement('span'),select=document.createElement('select');
+   field.className='vt-filter-field';
+   select.dataset.filterKey=key;
+   caption.textContent=label;
+   select.add(new Option('All',''));
+   for(const option of options){
+    const selected=option.value.toLowerCase()===value.toLowerCase();
+    select.add(new Option(formatFacetValue(key,option.value)+' ('+option.count+')',option.value,selected,selected));
+   }
+   if(value&&!select.value)select.add(new Option(formatFacetValue(key,value)+' (0)',value,true,true));
+   field.append(caption,select);
+   fields.append(field);
+   if(active===key)select.focus({preventScroll:true});
+  }
+  chips.replaceChildren();
+  const chip=(key,text)=>{
+   const button=document.createElement('button');
+   button.className='active-filter-chip';button.type='button';
+   button.setAttribute('aria-label','Clear '+text);
+   button.textContent=text+' ×';
+   button.addEventListener('click',()=>{
+    if(key==='q'){state.search='';searchInput.value='';}else delete state.filters[key];
+    state.page=1;render(true);
+    (chips.firstElementChild||searchInput).focus({preventScroll:true});
+   });
+   chips.append(button);
+  };
+  if(state.search)chip('q','Search: '+state.search);
+  for(const [key,value] of Object.entries(state.filters))chip(key,(labels.get(key)||key)+': '+formatFacetValue(key,value));
+  chips.hidden=!chips.childElementCount;
+ }
+ function render(sync=false){
+  const scores=state.search?localSearch(products,state.search):null;
+  const pool=scores?products.filter(p=>scores.has(p.id)):products;
+  const matches=filterProducts(pool,{...state,searchKey:state.search,searchMatches:scores});
   const pageCount=Math.max(1,Math.ceil(matches.length/limit));
-  state.page=Math.min(Math.max(1,state.page||1),pageCount);
+  state.page=Math.min(Math.max(1,Math.trunc(state.page)||1),pageCount);
   const start=(state.page-1)*limit,visible=matches.slice(start,start+limit);
-  grid.innerHTML=visible.length?visible.map(card).join(''):'<div class="empty-state"><h3>No products matched.</h3><p>Try another product name or category.</p></div>';
-  count.textContent=matches.length.toLocaleString('en-ZA')+' products';
+  grid.innerHTML=visible.length?visible.map(card).join(''):'<div class="empty-state"><h3>No products matched.</h3><p>Try another product name or category.</p><button class="button vt-reset-query" type="button">Clear filters and browse all</button></div>';
+  count.textContent=matches.length.toLocaleString('en-ZA')+(matches.length===1?' product':' products');
+  pager.hidden=pageCount===1;
   pager.innerHTML=`<button type="button" data-offline-page="prev" ${state.page===1?'disabled':''}>← Previous</button><span>Page ${state.page} of ${pageCount}</span><button type="button" data-offline-page="next" ${state.page===pageCount?'disabled':''}>Next →</button>`;
   bindImages(grid);
- };
- searchInput.addEventListener('input',()=>{state.search=searchInput.value.trim();state.page=1;render();});
- sort.addEventListener('change',()=>{state.sort=sort.value;state.page=1;render();});
- pager.addEventListener('click',event=>{const button=event.target.closest('[data-offline-page]');if(!button||button.disabled)return;state.page+=button.dataset.offlinePage==='next'?1:-1;render();catalogue.scrollIntoView({block:'start'});});
- document.getElementById('reset-filters')?.addEventListener('click',()=>{state.category='all';state.filters={};state.search='';state.sort='featured';state.page=1;searchInput.value='';sort.value='featured';render();});
- render();
- document.querySelectorAll('[data-store-all]').forEach(link=>link.addEventListener('click',event=>{
-  if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||!catalogue.hidden)return;
+  drawFilters(pool);
+  if(sync)updateAddress();
+ }
+ function reset(){
+  state.category='all';state.filters={};state.search='';state.sort='featured';state.page=1;
+  searchInput.value='';sort.value='featured';
+  if(heading)heading.textContent='Shop all products';
+  for(const link of [...categoryLinks,...departmentCards]){
+   if(link.dataset.categoryLink==='all')link.setAttribute('aria-current','page');
+   else link.removeAttribute('aria-current');
+  }
+  render(true);
+ }
+ fields?.addEventListener('change',event=>{
+  const key=event.target.dataset.filterKey;
+  if(!FILTER_KEYS.includes(key))return;
+  if(event.target.value)state.filters[key]=event.target.value;
+  else delete state.filters[key];
+  state.page=1;render(true);
+ });
+ searchInput.addEventListener('input',()=>{state.search=searchInput.value.trim();state.page=1;render(true);});
+ sort.addEventListener('change',()=>{state.sort=sort.value;state.page=1;render(true);});
+ pager.addEventListener('click',event=>{
+  const button=event.target.closest('[data-offline-page]');
+  if(!button||button.disabled)return;
+  state.page+=button.dataset.offlinePage==='next'?1:-1;
+  render(true);jumpToCatalogueResults(grid);
+  grid.querySelector('a')?.focus({preventScroll:true});
+ });
+ document.getElementById('reset-filters')?.addEventListener('click',reset);
+ grid.addEventListener('click',event=>{
+  if(event.target.closest('.vt-reset-query')){reset();searchInput.focus();}
+ });
+ const jump=()=>jumpToCatalogueResults(heading?.getClientRects().length?heading:catalogue);
+ document.querySelectorAll('[data-store-all],[data-category-link="all"]').forEach(link=>link.addEventListener('click',event=>{
+  if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
   catalogue.hidden=false;
-  if (catalogueWrap) catalogueWrap.hidden=false;
-  history.replaceState(null,'','#catalogue');
-  jumpToCatalogueResults(grid);
+  if(catalogueWrap)catalogueWrap.hidden=false;
+  const menu=link.closest('details');
+  if(menu)menu.open=false;
+  reset();jump();
  }));
- if(location.hash==='#catalogue' || ['category','brand','q'].some(key=>new URLSearchParams(location.search).get(key)))
-  requestAnimationFrame(()=>jumpToCatalogueResults(grid));
+ if(!catalogue.hidden){
+  render();
+  if(!new URLSearchParams(location.search).has('cart'))requestAnimationFrame(jump);
+ }
  monitorRecovery();
 }
 
@@ -246,6 +347,6 @@ export async function showEmergencyProduct(slug){
   bindImages(host);
   connectSnapshotButtons(host, [product]);
  }
- document.title=productCopy(product).title+' | VoltTech Computer Co.';
+ if(!document.querySelector('[data-vt-product-seo]'))document.title=productCopy(product).title+' | VoltTech Computer Co.';
  monitorRecovery();
 }
