@@ -6,8 +6,8 @@ on:
     - cron: '22 */2 * * *'
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: ['Supabase/functions/sync-supplier-catalogue/catalogue-classification.js', 'scripts/build-public-catalogue.mjs', 'scripts/build-product-seo.mjs', 'scripts/test-product-seo.mjs', 'functions/product.js', 'assets/js/services/product-permalinks.js', 'scripts/supplier-imports/refresh-lunatech-snapshot.py', 'commerce/js/store-core.js', '.github/workflows/public-catalogue.yml']
+    branches: [main, 'codex/volttech-discovery-dec14']
+    paths: ['Supabase/functions/sync-supplier-catalogue/catalogue-classification.js', 'scripts/build-public-catalogue.mjs', 'assets/js/services/catalogue-exclusions.js', 'assets/js/components/product-copy.mjs', 'scripts/build-product-seo.mjs', 'scripts/test-product-seo.mjs', 'functions/product.js', 'assets/js/services/product-permalinks.js', 'scripts/supplier-imports/refresh-lunatech-snapshot.py', 'commerce/js/store-core.js', '.github/workflows/public-catalogue.yml']
 permissions:
   contents: write
 concurrency:
@@ -22,22 +22,22 @@ jobs:
         with:
           node-version: '24'
       - run: node scripts/test-supabase-egress-budget.mjs
-      - run: node scripts/build-public-catalogue.mjs
+      - if: github.ref == 'refs/heads/main'
+        run: node scripts/build-public-catalogue.mjs
+      - name: Refresh LunaTech supplier stock and images
+        if: github.ref == 'refs/heads/main'
+        env:
+          LUNATECH_FEED_URL: ${{ secrets.LUNATECH_FEED_URL }}
+        run: python3 scripts/supplier-imports/refresh-lunatech-snapshot.py
       - run: node scripts/build-product-seo.mjs
       - run: node scripts/test-product-seo.mjs
       - run: node scripts/build-graphics-cards.mjs
       - run: python3 -X utf8 scripts/build-clean-frontend.py --page graphics-cards
-      - name: Refresh LunaTech supplier stock and images
-        env:
-          LUNATECH_FEED_URL: ${{ secrets.LUNATECH_FEED_URL }}
-        run: python3 scripts/supplier-imports/refresh-lunatech-snapshot.py
       - name: Publish public catalogue snapshot
-        if: github.ref == 'refs/heads/main'
         run: |
           git config user.name 'VoltTech catalogue refresh'
           git config user.email 'volttechcomputerco@gmail.com'
           git add assets/data/catalogue.json.gz assets/data/product-seo sitemap-products.xml graphics-cards.html src/pages/graphics-cards.products.html
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Refresh public Store product snapshot"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          git push origin "HEAD:${GITHUB_REF_NAME}"
