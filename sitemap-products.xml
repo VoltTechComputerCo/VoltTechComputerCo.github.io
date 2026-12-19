@@ -37,6 +37,7 @@
   <url><loc>https://volttechcomputerco.co.za/product?slug=amd-ryzen-5-3400g-am4-cpu-f4fa91b461b9</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=amd-ryzen-5-4500-6-core-3-8-ghz-am4-cpu-90afe4338266</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=amd-ryzen-5-5500-am4-socket-desktop-processor-affc7ddb80d0</loc></url>
+  <url><loc>https://volttechcomputerco.co.za/product?slug=amd-ryzen-5-5500f-am4-3ghz-6-core-cpu-02bc0f57f90e</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=amd-ryzen-5-5600-6-core-3-5ghz-am4-cpu-802ea89a18f6</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=amd-ryzen-5-5600gt-6-core-3-6ghz-am4-cpu-80615b998919</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=amd-ryzen-5-5600x-hexa-core-3-70-ghz-processor-1aa6dd716b68</loc></url>
@@ -95,6 +96,7 @@
   <url><loc>https://volttechcomputerco.co.za/product?slug=antec-atom-v550-non-modular-power-supply-1c53a8a6cc0c</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=antec-atom-v650-non-modular-power-supply-da58ccd53aca</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=antec-atom-v750-non-modular-power-supply-943be0231e78</loc></url>
+  <url><loc>https://volttechcomputerco.co.za/product?slug=antec-ax20-atx-gaming-chassis-a370ba86c0da</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=antec-ax27-rgb-atx-gaming-chassis-7bea9bfb9e9b</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=antec-ax85-atx-micro-atx-itx-argb-mid-tower-gaming-chassis-black-aecb547640f8</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=antec-c2m-argb-micro-atx-itx-argb-mini-tower-gaming-chassis-type-c-black-a9ffbacbd13c</loc></url>
@@ -535,6 +537,7 @@
   <url><loc>https://volttechcomputerco.co.za/product?slug=asus-rog-strix-z890-h-gaming-wifi-intel-lga1851-atx-motherboard-305bcd0b32c2</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=asus-rog-thor-1200w-atx3-1-pcie5-1-80-plus-platinum-fully-modular-7b150cd48898</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=asus-rog-thor-1600w-titanium-iii-atx3-1-modular-power-supply-860a2ce55e0e</loc></url>
+  <url><loc>https://volttechcomputerco.co.za/product?slug=asus-rog-thor-1600w-titanium-iii-evo-modular-power-supply-rog-equalizer-7df0feee8305</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=asus-rog-thor-platinum-ii-1000w-80-plus-fully-modular-ce06ac55fcc7</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=asus-rog-thor-platinum-iii-1000w-80-plus-fully-modular-40c37ed432b5</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=asus-tuf-gaming-1000w-80-plus-platinum-atx-3-1-modular-power-supply-6632084fad26</loc></url>
@@ -686,7 +689,9 @@
   <url><loc>https://volttechcomputerco.co.za/product?slug=corsair-titan-360mm-rx-icue-rgb-cpu-liquid-cooler-black-1bf437f5e26c</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=corsair-titan-360mm-rx-icue-rgb-cpu-liquid-cooler-white-bcbef6ed5777</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=corsair-tm30-performance-thermal-paste-3g-d72deb88ce50</loc></url>
+  <url><loc>https://volttechcomputerco.co.za/product?slug=corsair-vengeance-16gb-6000mhz-ddr5-rgb-desktop-gaming-memory-e8b68d588b70</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=corsair-vengeance-16gb-ddr5-5600mhz-notebook-memory-dbb889d66e60</loc></url>
+  <url><loc>https://volttechcomputerco.co.za/product?slug=corsair-vengeance-32gb-ddr5-5600mhz-notebook-memory-676a9c8d0741</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=corsair-warthog-rs-airflow-mid-tower-case-black-c8f71f24bf30</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=corsair-warthog-rs-airflow-mid-tower-case-olive-drab-c7fe1adfb824</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=corsair-xtm60-high-performance-thermal-paste-3g-fe34a69ff6df</loc></url>
@@ -895,6 +900,7 @@
   <url><loc>https://volttechcomputerco.co.za/product?slug=fsp-hydro-pro-k-600w-80-plus-bronze-non-modular-power-supply-706d4ecb5b47</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=fsp-hydro-pro-m-700w-gen5-atx3-1-pcie5-1-80-plus-bronze-semi-modular-pow-926cc2956e58</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=fsp-hydro-pro-m-800w-gen5-atx3-1-pcie5-1-80-plus-bronze-semi-modular-pow-5b1a3a8e46b1</loc></url>
+  <url><loc>https://volttechcomputerco.co.za/product?slug=fsp-hydro-pro-m-800w-semi-modular-psu-04851ce1d5d7</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=fsp-m220-atx-mid-tower-gaming-chassis-black-93745cae4ab2</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=fsp-m220-atx-mid-tower-gaming-chassis-white-33a5babe9243</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=fsp-m221-ba-atx-mid-tower-gaming-chassis-black-ba3ef2aacf33</loc></url>
@@ -1552,6 +1558,7 @@
   <url><loc>https://volttechcomputerco.co.za/product?slug=msi-nvidia-geforce-rtx-3050-ventus-2x-e-6g-oc-gddr6-96-bit-graphics-card-1d1d3603811c</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=msi-nvidia-geforce-rtx-3060-ti-gaming-x-8g-lhr-graphics-6589c8b04121</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=msi-nvidia-geforce-rtx-3060-ti-ventus-3x-8g-oc-lhr-graphics-df83ced21417</loc></url>
+  <url><loc>https://volttechcomputerco.co.za/product?slug=msi-nvidia-geforce-rtx-3060-ventus-2x-12g-oc-192-bit-graphics-card-ccc7d89da057</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=msi-nvidia-geforce-rtx-3070-ti-gaming-x-trio-8g-graphics-d025ce150c9f</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=msi-nvidia-geforce-rtx-3070-ti-ventus-3x-8g-oc-graphics-6795ef74dd3a</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=msi-nvidia-geforce-rtx-5050-gaming-2x-oc-8gb-graphics-card-131c492a0452</loc></url>
@@ -1743,7 +1750,10 @@
   <url><loc>https://volttechcomputerco.co.za/product?slug=pcbuilder-alpha-wireless-mouse-and-keyboard-combo-e9f8c2784348</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=pcbuilder-amd-ryzen-3-3200g-level-up-core-upgrade-kit-325c476efb4a</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=pcbuilder-amd-ryzen-5-3400g-level-up-core-upgrade-kit-5dcefc4fb621</loc></url>
+  <url><loc>https://volttechcomputerco.co.za/product?slug=pcbuilder-amd-ryzen-5-3400g-level-up-core-upgrade-kit-d84f9ff56fe7</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=pcbuilder-amd-ryzen-5-5500-level-up-core-upgrade-kit-233f07218315</loc></url>
+  <url><loc>https://volttechcomputerco.co.za/product?slug=pcbuilder-amd-ryzen-5-5500f-level-up-core-upgrade-kit-a9031a84a43b</loc></url>
+  <url><loc>https://volttechcomputerco.co.za/product?slug=pcbuilder-amd-ryzen-5-5500f-level-up-core-upgrade-kit-cd6258a10a92</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=pcbuilder-amd-ryzen-5-5600gt-level-up-core-upgrade-kit-5fe5efc2b245</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=pcbuilder-amd-ryzen-5-5600x-level-up-core-upgrade-kit-6e8c52b7298a</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=pcbuilder-amd-ryzen-5-5600xt-level-up-core-upgrade-kit-3a03cd95960d</loc></url>
@@ -2436,6 +2446,7 @@
   <url><loc>https://volttechcomputerco.co.za/product?slug=volkano-17-to-32-inch-full-motion-single-monitor-desk-mount-3c70dc63df7d</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=volkano-expand-series-usb-c-to-dual-4k-hdmi-adaptor-8b27863ebc10</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=volkano-glacier-series-notebook-cooling-stand-with-dual-fans-f429dc468bb8</loc></url>
+  <url><loc>https://volttechcomputerco.co.za/product?slug=western-digital-red-plus-8tb-nas-hdd-reliable-3-5-sata-drive-for-nas-71f9caf49b73</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=whizzy-black-and-white-designer-3-pack-micro-usb-charge-cable-d75cd8384010</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=whizzy-pink-blue-green-designer-3-pack-micro-usb-charge-cable-f5a2345c23c8</loc></url>
   <url><loc>https://volttechcomputerco.co.za/product?slug=whizzy-pink-extra-long-micro-usb-charge-and-data-sync-cable-7e116f45fffc</loc></url>
